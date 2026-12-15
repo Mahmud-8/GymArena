@@ -1,0 +1,151 @@
+### 1. Scaling: session-service 2 -> 4 replicas (2026-12-15T21:37:22Z)
+$ kubectl -n gymarena scale deployment/session-service --replicas=4
+deployment.apps/session-service scaled
+Waiting for deployment "session-service" rollout to finish: 2 of 4 updated replicas are available...
+Waiting for deployment "session-service" rollout to finish: 3 of 4 updated replicas are available...
+deployment "session-service" successfully rolled out
+$ kubectl -n gymarena get deployment session-service
+NAME              READY   UP-TO-DATE   AVAILABLE   AGE
+session-service   4/4     4            4           6m22s
+$ kubectl -n gymarena get pods -l app=session-service
+NAME                               READY   STATUS    RESTARTS   AGE
+session-service-5db965f86b-7drxb   1/1     Running   0          12s
+session-service-5db965f86b-mxj9t   1/1     Running   0          12s
+session-service-5db965f86b-p27gb   1/1     Running   0          6m23s
+session-service-5db965f86b-xbxq5   1/1     Running   0          6m23s
+
+### 2. Rolling update: session-service 1.0.0 -> 1.1.0 (2026-12-15T21:38:22Z)
+$ kubectl -n gymarena set image deployment/session-service session-service=ghcr.io/mahmud-8/gymarena-session-service:1.1.0
+deployment.apps/session-service image updated
+deployment.apps/session-service annotated
+$ kubectl -n gymarena rollout status deployment/session-service
+Waiting for deployment "session-service" rollout to finish: 1 out of 4 new replicas have been updated...
+Waiting for deployment "session-service" rollout to finish: 1 out of 4 new replicas have been updated...
+Waiting for deployment "session-service" rollout to finish: 1 out of 4 new replicas have been updated...
+Waiting for deployment "session-service" rollout to finish: 2 out of 4 new replicas have been updated...
+Waiting for deployment "session-service" rollout to finish: 2 out of 4 new replicas have been updated...
+Waiting for deployment "session-service" rollout to finish: 2 out of 4 new replicas have been updated...
+Waiting for deployment "session-service" rollout to finish: 2 out of 4 new replicas have been updated...
+Waiting for deployment "session-service" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "session-service" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "session-service" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "session-service" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "session-service" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "session-service" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "session-service" rollout to finish: 1 old replicas are pending termination...
+deployment "session-service" successfully rolled out
+$ kubectl -n gymarena get pods -l app=session-service -o custom-columns=POD:.metadata.name,IMAGE:.spec.containers[0].image,READY:.status.containerStatuses[0].ready
+POD                                IMAGE                                             READY
+session-service-5db965f86b-xbxq5   ghcr.io/mahmud-8/gymarena-session-service:1.0.0   true
+session-service-75b5c44f5-5z7gh    ghcr.io/mahmud-8/gymarena-session-service:1.1.0   true
+session-service-75b5c44f5-k6j2s    ghcr.io/mahmud-8/gymarena-session-service:1.1.0   true
+session-service-75b5c44f5-skqtz    ghcr.io/mahmud-8/gymarena-session-service:1.1.0   true
+session-service-75b5c44f5-zfwjq    ghcr.io/mahmud-8/gymarena-session-service:1.1.0   true
+$ kubectl -n gymarena rollout history deployment/session-service
+deployment.apps/session-service 
+REVISION  CHANGE-CAUSE
+1         initial release 1.0.0
+2         rolling update to 1.1.0
+
+$ curl session-service / (version field)
+1.1.0
+
+### 3. Rollback: session-service back to revision 1 (1.0.0) (2026-12-15T21:40:15Z)
+$ kubectl -n gymarena rollout undo deployment/session-service --to-revision=1
+deployment.apps/session-service rolled back
+deployment "session-service" successfully rolled out
+$ kubectl -n gymarena get pods -l app=session-service -o custom-columns=...
+POD                                IMAGE                                             READY
+session-service-5db965f86b-5k9vq   ghcr.io/mahmud-8/gymarena-session-service:1.0.0   true
+session-service-5db965f86b-9xt9v   ghcr.io/mahmud-8/gymarena-session-service:1.0.0   true
+session-service-5db965f86b-hbntp   ghcr.io/mahmud-8/gymarena-session-service:1.0.0   true
+session-service-5db965f86b-r8krp   ghcr.io/mahmud-8/gymarena-session-service:1.0.0   true
+$ kubectl -n gymarena rollout history deployment/session-service
+deployment.apps/session-service 
+REVISION  CHANGE-CAUSE
+2         rolling update to 1.1.0
+3         initial release 1.0.0
+
+$ curl session-service / (version field)
+1.0.0
+
+$ kubectl -n gymarena scale deployment/session-service --replicas=2   # back to the manifest value
+deployment.apps/session-service scaled
+
+### 4. Alert: stop scoring-service and watch GymArenaServiceDown fire (2026-12-15T21:41:27Z)
+$ kubectl -n gymarena scale deployment/scoring-service --replicas=0
+deployment.apps/scoring-service scaled
+$ GET prometheus /api/v1/alerts
+GymArenaServiceDown scoring-service firing since 2026-12-15T21:41:32
+$ GET alertmanager /api/v2/alerts
+GymArenaServiceDown scoring-service active
+
+### 5. Recovery: scoring-service back to 1 replica, alert resolves (2026-12-15T21:48:10Z)
+$ kubectl -n gymarena scale deployment/scoring-service --replicas=1
+deployment.apps/scoring-service scaled
+Waiting for deployment "scoring-service" rollout to finish: 0 of 1 updated replicas are available...
+deployment "scoring-service" successfully rolled out
+$ GET prometheus /api/v1/alerts
+firing alerts: []
+
+### 6. Final state (2026-12-15T21:49:07Z)
+$ kubectl get deploy,statefulset,svc,configmap,secret -n gymarena
+NAME                                        READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/challenge-service           1/1     1            1           17m
+deployment.apps/exercise-tracking-service   1/1     1            1           17m
+deployment.apps/member-service              1/1     1            1           17m
+deployment.apps/membership-service          1/1     1            1           17m
+deployment.apps/notification-service        1/1     1            1           17m
+deployment.apps/recognition-service         1/1     1            1           17m
+deployment.apps/scoring-service             1/1     1            1           17m
+deployment.apps/session-service             2/2     2            2           17m
+
+NAME                        READY   AGE
+statefulset.apps/postgres   1/1     17m
+
+NAME                                TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)    AGE
+service/challenge-service           ClusterIP   10.104.32.98     <none>        8000/TCP   17m
+service/exercise-tracking-service   ClusterIP   10.98.205.82     <none>        8000/TCP   17m
+service/member-service              ClusterIP   10.99.52.36      <none>        8000/TCP   17m
+service/membership-service          ClusterIP   10.100.18.235    <none>        8000/TCP   17m
+service/notification-service        ClusterIP   10.102.192.246   <none>        8000/TCP   17m
+service/postgres                    ClusterIP   10.99.192.167    <none>        5432/TCP   17m
+service/recognition-service         ClusterIP   10.101.81.149    <none>        8000/TCP   17m
+service/scoring-service             ClusterIP   10.103.23.81     <none>        8000/TCP   17m
+service/session-service             ClusterIP   10.102.51.134    <none>        8000/TCP   17m
+
+NAME                         DATA   AGE
+configmap/gymarena-config    4      17m
+configmap/gymarena-schemas   8      17m
+configmap/kube-root-ca.crt   1      17m
+configmap/postgres-init      1      17m
+
+NAME                             TYPE     DATA   AGE
+secret/gymarena-db-credentials   Opaque   9      17m
+$ kubectl get deploy,svc -n monitoring
+NAME                           READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/alertmanager   1/1     1            1           17m
+deployment.apps/grafana        1/1     1            1           17m
+deployment.apps/prometheus     1/1     1            1           17m
+
+NAME                   TYPE       CLUSTER-IP      EXTERNAL-IP   PORT(S)          AGE
+service/alertmanager   NodePort   10.97.241.150   <none>        9093:30093/TCP   17m
+service/grafana        NodePort   10.106.41.92    <none>        3000:30300/TCP   17m
+service/prometheus     NodePort   10.110.55.162   <none>        9090:30090/TCP   17m
+$ kubectl -n gymarena describe deployment session-service (probes, strategy)
+Replicas:               2 desired | 2 updated | 2 total | 2 available | 0 unavailable
+StrategyType:           RollingUpdate
+RollingUpdateStrategy:  0 max unavailable, 1 max surge
+    Image:      ghcr.io/mahmud-8/gymarena-session-service:1.0.0
+    Liveness:   http-get http://:http/health/live delay=15s timeout=4s period=15s #success=1 #failure=3
+    Readiness:  http-get http://:http/health/ready delay=5s timeout=4s period=10s #success=1 #failure=3
+    Environment Variables from:
+      gymarena-config  ConfigMap  Optional: false
+    Environment:
+      DB_NAME:  gymarena_session
+      DB_USER:  gymarena_session
+    Mounts:
+      /credentials from credentials (ro)
+   credentials:
+    SecretName:  gymarena-db-credentials
+  Available      True    MinimumReplicasAvailable
