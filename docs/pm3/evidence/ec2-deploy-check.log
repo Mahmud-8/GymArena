@@ -1,0 +1,18 @@
+### EC2 deployment check from outside the instance (2026-12-16T01:43:17Z)
+Deploy to AWS EC2 run 49694293379: approved in environment production, conclusion success
+$ curl http://<EC2_HOST>:8101/health/ready
+{"service":"exercise-tracking-service","status":"ready","database":"ready"}
+$ curl http://<EC2_HOST>:8102/health/ready
+{"service":"membership-service","status":"ready","database":"ready"}
+$ curl http://<EC2_HOST>:8103/health/ready
+{"service":"session-service","status":"ready","database":"ready"}
+$ curl http://<EC2_HOST>:8104/health/ready
+{"service":"notification-service","status":"ready","database":"ready"}
+$ curl http://<EC2_HOST>:8105/health/ready
+{"service":"member-service","status":"ready","database":"ready"}
+$ curl http://<EC2_HOST>:8106/health/ready
+{"service":"recognition-service","status":"ready","database":"ready"}
+$ curl http://<EC2_HOST>:8107/health/ready
+{"service":"challenge-service","status":"ready","database":"ready"}
+$ curl http://<EC2_HOST>:8108/health/ready
+{"service":"scoring-service","status":"ready","database":"ready"}
