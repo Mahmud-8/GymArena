@@ -35,13 +35,14 @@ def _tests_for(service):
         return app, config
 
     def test_TC_01_metadata_reports_the_planned_contract(client, service_apps):
-        """TC-01: metadata endpoint returns the planned interface and FR IDs."""
+        """TC-01: metadata endpoint returns the planned interface, FR IDs and running version."""
         app, config = app_of(service_apps)
         response = client(app).get("/")
         assert response.status_code == 200
         assert response.json() == {
             "service": folder,
             "stage": "foundation",
+            "version": app.version,
             "implemented": EXPECTED_IMPLEMENTED,
             "functional_operations_implemented": False,
             "planned_interface": config["interface"],
