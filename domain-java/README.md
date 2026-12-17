@@ -22,7 +22,7 @@ Design rules used by the tests:
 
 ```
 mvn verify            # tests, JaCoCo report in target/site/jacoco, 80% line/branch gate
-mvn verify sonar:sonar -Dsonar.host.url=<url> -Dsonar.token=<token> -Dsonar.qualitygate.wait=true
+mvn verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.host.url=<url> -Dsonar.token=<token> -Dsonar.qualitygate.wait=true
 ```
 
 CI: `.github/workflows/domain-ci.yml` and the root `Jenkinsfile`. Diagrams: `docs/pm2/diagrams/`.
