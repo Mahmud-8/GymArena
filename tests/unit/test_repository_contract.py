@@ -180,7 +180,9 @@ def test_TC_REPO_09_service_readmes_state_their_requirements_and_interface():
         text = (ROOT / "services" / service["folder"] / "README.md").read_text(encoding="utf-8")
         assert f"Requirements: {service['requirements']}" in text
         assert service["interface"] in text
-        assert "remain planned" in text or "remain subsequent work" in text
+        planned = "remain planned" in text or "remain subsequent work" in text
+        # A service with an implemented slice documents it instead of calling everything planned.
+        assert planned or service.get("implemented_operations"), service["folder"]
 
 
 def test_TC_REPO_10_committed_foundation_evidence_covers_all_eight_services():
