@@ -2,6 +2,8 @@
 
 Owner: Mahmoud Emad ([@Mahmud-8](https://github.com/Mahmud-8))
 
+Interface: `IMembership`
+
 Requirements: FR-03, FR-04
 
 Records memberships, renews them once per request, and publishes the ordered renewal feed that Notification Management reads to cancel obsolete reminders (US-14).
