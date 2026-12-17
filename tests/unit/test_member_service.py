@@ -587,3 +587,182 @@ def test_TC_MBR_42_the_feed_key_reads_only_the_registration_feed(api):
     assert refused.value.status_code == 401
     with pytest.raises(ValueError):
         MemberConfirmation(SIGNING_KEY, STAFF_KEY, "short")
+
+
+# ---------------------------------------------------------------- US-19 / US-20 scale readings
+
+from decimal import Decimal  # noqa: E402
+
+from application.measurements import MeasurementService, UnknownReading  # noqa: E402
+from domain.measurements import (  # noqa: E402
+    InvalidScaleReading, Measurement, ReadingNotPending, ScaleReading, ScaleUnavailable, WeightReading,
+)
+from infrastructure.measurements import SqlMeasurementStore  # noqa: E402
+
+
+class MemoryMeasurements:
+    """In-memory IMeasurementStore: a confirmed reading becomes a measurement, like SqlMeasurementStore."""
+
+    def __init__(self):
+        self.readings, self.measurements = {}, []
+
+    def save_reading(self, reading):
+        self.readings[reading.reading_id] = reading
+        return reading
+
+    def change_reading(self, reading_id, decide):
+        reading = self.readings.get(reading_id)
+        if reading is None:
+            return None
+        decide(reading)
+        if reading.status == "CONFIRMED":
+            self.measurements.append((reading.member_id, Measurement(reading.reading_id, reading.weight_kg,
+                                                                     reading.read_at, reading.decided_at)))
+        return reading
+
+    def history(self, member_id, limit):
+        mine = [m for owner, m in self.measurements if owner == member_id]
+        return sorted(mine, key=lambda m: m.confirmed_at, reverse=True)[:limit]
+
+
+def raw(kg="82.45", stable=True, connected=True):
+    return ScaleReading(connected, Decimal(kg) if kg is not None else None, stable, NOW)
+
+
+def test_TC_MBR_36_only_a_stable_reading_in_range_is_shown_and_only_its_member_decides():
+    """TC-MBR-36: FR-10.4 range and stability, AC-20.2 unavailable scale, and the reading state machine."""
+    assert raw().accepted_weight() == Decimal("82.5")
+    for reading, error in ((raw(connected=False), ScaleUnavailable), (raw(kg=None), ScaleUnavailable),
+                           (raw(stable=False), InvalidScaleReading), (raw(kg="19.9"), InvalidScaleReading),
+                           (raw(kg="300.1"), InvalidScaleReading)):
+        with pytest.raises(error):
+            reading.accepted_weight()
+    member = uuid4()
+    reading = WeightReading(uuid4(), member, Decimal("82.5"), NOW)
+    with pytest.raises(PermissionError):
+        reading.confirm(uuid4(), NOW)
+    reading.confirm(member, NOW + timedelta(seconds=5))
+    assert reading.status == "CONFIRMED" and reading.decided_at == NOW + timedelta(seconds=5)
+    with pytest.raises(ReadingNotPending):
+        reading.reject(member, NOW)
+
+
+def test_TC_MBR_37_confirming_saves_a_measurement_and_rejecting_saves_nothing():
+    """TC-MBR-37: AC-19.2 and AC-20.1 through the application service with an in-memory store."""
+    store, ticks = MemoryMeasurements(), iter(range(1, 10))
+    service = MeasurementService(store, lambda: NOW + timedelta(minutes=next(ticks)))
+    member = uuid4()
+    first = service.capture(member, raw("80"))
+    assert first.status == "PENDING_CONFIRMATION" and service.history(member) == []
+    service.confirm(member, first.reading_id)
+    rejected = service.reject(member, service.capture(member, raw("95")).reading_id)
+    assert rejected.status == "DISCARDED"
+    service.confirm(member, service.capture(member, raw("81.2")).reading_id)
+    assert [m.weight_kg for m in service.history(member)] == [Decimal("81.2"), Decimal("80.0")]
+    stranger = service.capture(uuid4(), raw("70"))
+    with pytest.raises(UnknownReading):
+        service.confirm(member, stranger.reading_id)
+    with pytest.raises(UnknownReading):
+        service.confirm(member, uuid4())
+    assert store.readings[stranger.reading_id].status == "PENDING_CONFIRMATION"
+
+
+@pytest.fixture
+def scale(api, monkeypatch):
+    http, memory = api
+    store = MemoryMeasurements()
+    monkeypatch.setattr(MODULE.measurement_service, "store", store)
+    return http, store
+
+
+def weigh(http, member, csrf, **body):
+    return http.post(f"/api/members/{member}/weight-readings", json={"connected": True, "stable": True, **body},
+                     headers={"X-CSRF-Token": csrf})
+
+
+def test_TC_MBR_38_a_member_captures_confirms_and_reads_their_weight_history(scale):
+    """TC-MBR-38: AC-19.1 shown for confirmation, AC-19.2 saved with its time, AC-20.1 latest first."""
+    http, _ = scale
+    session = register(http).json()
+    member, csrf = session["member"]["member_id"], session["csrf_token"]
+    assert http.get(f"/api/members/{member}/weight-history").json() == {"latest": None, "earlier": []}
+    shown = weigh(http, member, csrf, weight_kg=82.4)
+    assert shown.status_code == 201 and shown.json()["status"] == "PENDING_CONFIRMATION" and shown.json()["weight_kg"] == 82.4
+    confirmed = http.post(f"/api/members/{member}/weight-readings/{shown.json()['reading_id']}/confirm",
+                          headers={"X-CSRF-Token": csrf}).json()
+    assert confirmed["status"] == "CONFIRMED" and confirmed["decided_at"]
+    second = weigh(http, member, csrf, weight_kg=81.9).json()["reading_id"]
+    http.post(f"/api/members/{member}/weight-readings/{second}/confirm", headers={"X-CSRF-Token": csrf})
+    history = http.get(f"/api/members/{member}/weight-history").json()
+    assert history["latest"]["weight_kg"] == 81.9 and [m["weight_kg"] for m in history["earlier"]] == [82.4]
+
+
+def test_TC_MBR_39_an_unavailable_scale_or_invalid_reading_keeps_the_last_weight(scale):
+    """TC-MBR-39: AC-20.2 clear errors and no change; a rejected or repeated decision changes nothing."""
+    http, store = scale
+    session = register(http).json()
+    member, csrf = session["member"]["member_id"], session["csrf_token"]
+    kept = weigh(http, member, csrf, weight_kg=75).json()["reading_id"]
+    http.post(f"/api/members/{member}/weight-readings/{kept}/confirm", headers={"X-CSRF-Token": csrf})
+    down = http.post(f"/api/members/{member}/weight-readings", json={"connected": False}, headers={"X-CSRF-Token": csrf})
+    assert down.status_code == 503 and "unchanged" in down.json()["detail"]
+    wobbly = weigh(http, member, csrf, weight_kg=74, stable=False)
+    assert wobbly.status_code == 422 and "not stable" in wobbly.json()["detail"]
+    assert weigh(http, member, csrf, weight_kg=900).status_code == 422
+    rejected = weigh(http, member, csrf, weight_kg=99).json()["reading_id"]
+    assert http.post(f"/api/members/{member}/weight-readings/{rejected}/reject",
+                     headers={"X-CSRF-Token": csrf}).json()["status"] == "DISCARDED"
+    again = http.post(f"/api/members/{member}/weight-readings/{kept}/confirm", headers={"X-CSRF-Token": csrf})
+    assert again.status_code == 409
+    missing = http.post(f"/api/members/{member}/weight-readings/{uuid4()}/confirm", headers={"X-CSRF-Token": csrf})
+    assert missing.status_code == 404
+    history = http.get(f"/api/members/{member}/weight-history").json()
+    assert history["latest"]["weight_kg"] == 75 and history["earlier"] == []
+
+
+def test_TC_MBR_40_another_member_staff_or_no_session_cannot_reach_a_weight_history(scale):
+    """TC-MBR-40: AC-20.3 access is denied the same way, without disclosing the history."""
+    http, store = scale
+    owner = register(http, "Owner Member").json()
+    owner_id = owner["member"]["member_id"]
+    owner_cookie = http.cookies.get(COOKIE)
+    reading = weigh(http, owner_id, owner["csrf_token"], weight_kg=70).json()["reading_id"]
+    other = register(http, "Other Member").json()
+    csrf = {"X-CSRF-Token": other["csrf_token"]}
+    assert http.get(f"/api/members/{owner_id}/weight-history").status_code == 403
+    assert http.get(f"/api/members/{uuid4()}/weight-history").status_code == 403
+    assert http.post(f"/api/members/{owner_id}/weight-readings/{reading}/confirm", headers=csrf).status_code == 403
+    assert http.get(f"/api/members/{owner_id}/weight-history", headers={"X-Staff-Key": STAFF_KEY}).status_code == 403
+    mine = other["member"]["member_id"]
+    assert http.post(f"/api/members/{mine}/weight-readings/{reading}/confirm", headers=csrf).status_code == 404
+    assert weigh(http, mine, "wrong", weight_kg=70).status_code == 403
+    http.cookies.clear()
+    assert http.get(f"/api/members/{owner_id}/weight-history").status_code == 401
+    http.cookies.set(COOKIE, owner_cookie, path="/api")
+    assert store.readings[UUID(reading)].status == "PENDING_CONFIRMATION"
+
+
+def test_TC_MBR_41_sql_measurements_save_decide_and_list_in_one_transaction():
+    """TC-MBR-41: a confirmation writes the decision and the measurement together; a rejection only the decision."""
+    member, reading_id = uuid4(), uuid4()
+    pending = {"reading_id": reading_id, "member_id": member, "weight_kg": Decimal("80.0"), "read_at": NOW,
+               "status": "PENDING_CONFIRMATION", "decided_at": None}
+    settings = ScriptedSettings(pending)
+    saved = SqlMeasurementStore(settings).save_reading(WeightReading(reading_id, member, Decimal("80.0"), NOW))
+    assert saved.status == "PENDING_CONFIRMATION" and settings.cursor.statements[0][0].startswith("INSERT INTO scale_readings")
+    settings = ScriptedSettings(dict(pending))
+    confirmed = SqlMeasurementStore(settings).change_reading(reading_id, lambda r: r.confirm(member, NOW))
+    statements = [s for s, _ in settings.cursor.statements]
+    assert confirmed.status == "CONFIRMED" and "FOR UPDATE" in statements[0]
+    assert statements[1].startswith("UPDATE scale_readings") and statements[2].startswith("INSERT INTO weight_measurements")
+    settings = ScriptedSettings(dict(pending))
+    SqlMeasurementStore(settings).change_reading(reading_id, lambda r: r.reject(member, NOW))
+    assert len(settings.cursor.statements) == 2
+    assert SqlMeasurementStore(ScriptedSettings(None)).change_reading(uuid4(), lambda r: None) is None
+    rows = [{"measurement_id": uuid4(), "weight_kg": Decimal("80.0"), "captured_at": NOW, "confirmed_at": NOW}]
+    settings = ScriptedSettings(rows)
+    assert SqlMeasurementStore(settings).history(member, 20)[0].weight_kg == Decimal("80.0")
+    assert "ORDER BY confirmed_at DESC" in settings.cursor.statements[0][0]
+    migrator = ScriptedSettings()
+    SqlMemberStore(migrator).migrate()
+    assert "CREATE TABLE IF NOT EXISTS scale_readings" in migrator.cursor.statements[1][0]

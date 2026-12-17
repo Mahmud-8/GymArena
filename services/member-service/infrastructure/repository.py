@@ -15,10 +15,12 @@ class SqlMemberStore:
         self.settings = settings
 
     def migrate(self):
-        migration = Path(__file__).resolve().parents[1] / "db/002_registration_requests.sql"
+        db = Path(__file__).resolve().parents[1] / "db"
+        migrations = "\n".join((db / name).read_text(encoding="utf-8")
+                               for name in ("002_registration_requests.sql", "003_scale_readings.sql"))
         with self.settings.connect() as connection:
             connection.execute("SELECT pg_advisory_xact_lock(%s)", (1196573001,))
-            connection.execute(migration.read_text(encoding="utf-8"))
+            connection.execute(migrations)
 
     def commit_profile_and_event(self, request_id, payload_hash, registration, code_factory):
         lock = int.from_bytes(hashlib.sha256(request_id.bytes).digest()[:8], "big", signed=True)
