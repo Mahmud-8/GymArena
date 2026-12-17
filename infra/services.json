@@ -176,7 +176,9 @@
       "IMemberProfile": "http://member-service:8000",
       "IScoring": "http://scoring-service:8000"
     },
-    "external_interfaces": []
+    "external_interfaces": [],
+    "implemented_operations": ["rules", "assess", "next_challenge"],
+    "implemented_http_paths": ["/api/challenges/rules", "/api/challenges/members/{member_id}/assessments", "/api/challenges/members/{member_id}/next"]
   },
   {
     "id": "scoring",
@@ -205,6 +207,8 @@
       "IMemberProfile": "http://member-service:8000",
       "ISessionControl": "http://session-service:8000"
     },
-    "external_interfaces": []
+    "external_interfaces": [],
+    "implemented_operations": ["record_outcome", "result", "approved_summary", "history", "leaderboard"],
+    "implemented_http_paths": ["/api/scoring/outcomes", "/api/scoring/sessions/{session_id}", "/api/scoring/members/{member_id}/approved-summary", "/api/scoring/members/{member_id}/history", "/api/scoring/leaderboard"]
   }
 ]
