@@ -1,0 +1,4 @@
+[run]
+# Paths in coverage.xml are relative to the repository root, so SonarQube can map them
+# whichever directory the scanner sees the checkout in.
+relative_files = True
