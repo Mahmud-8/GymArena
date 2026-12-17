@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GymArena challenge desk</title>
+<style>
+  :root { --ink:#14213d; --muted:#5b6474; --line:#d9dee7; --accent:#0f766e; --bg:#f6f7fb; }
+  * { box-sizing:border-box; } body { margin:0; font:16px/1.45 system-ui, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:18px 28px; background:#fff; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:end; flex-wrap:wrap; }
+  h1 { font-size:22px; margin:0 auto 0 0; } h2 { font-size:18px; margin:0 0 10px; } .meta { color:var(--muted); font-size:14px; }
+  main { padding:22px 28px; display:grid; gap:20px; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); }
+  section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px 20px; }
+  label { font-size:13px; color:var(--muted); display:block; margin-top:6px; }
+  input, select { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:8px; width:100%; }
+  button { font:inherit; font-size:14px; padding:8px 12px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; margin:10px 6px 0 0; }
+  button.secondary { background:#fff; color:var(--accent); }
+  table { width:100%; border-collapse:collapse; font-size:14px; } th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
+  .result { margin-top:12px; padding:12px; border-radius:8px; background:#eef6f5; min-height:48px; white-space:pre-line; }
+  .big { font-size:28px; font-weight:700; }
+</style>
+</head>
+<body>
+<header><h1>GymArena challenge desk <span class="meta">Challenge Management</span></h1>
+  <div style="min-width:360px"><label for="member">Member ID</label><input id="member"></div>
+  <div><label for="exercise">Exercise</label><select id="exercise"><option>SQUAT</option><option>JUMPING_JACK</option></select></div>
+</header>
+<main>
+  <section>
+    <h2>Trainer assessment</h2>
+    <label for="observed">Observed repetitions</label><input id="observed" type="number" value="12">
+    <label for="level">Approved level</label><select id="level"></select>
+    <button id="assess">Approve this level</button>
+    <h2 style="margin-top:18px">Trainer-approved rules</h2>
+    <table><thead><tr><th>Level</th><th>Target</th><th>Time</th><th>Points</th><th>Deduction</th></tr></thead><tbody id="rules"></tbody></table>
+  </section>
+  <section>
+    <h2>Next challenge</h2>
+    <p class="meta">Uses the approved level and the member's valid results from Score Management. Incomplete or stopped attempts never change the target.</p>
+    <button id="next">Get my next challenge</button>
+    <div class="result" id="result">-</div>
+  </section>
+</main>
+<script>
+const TRAINER = '7a1e0000-0000-4000-8000-0000000000a1';
+const $ = (id) => document.getElementById(id);
+async function api(path, body) {
+  const r = await fetch('/api/challenges' + path, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const data = await r.json(); if (!r.ok) throw new Error(data.detail || r.statusText); return data;
+}
+async function rules() {
+  const list = await api('/rules?exercise=' + $('exercise').value);
+  $('level').replaceChildren(...list.map((r) => new Option('Level ' + r.level, r.level)));
+  $('rules').replaceChildren(...list.map((r) => { const tr = document.createElement('tr');
+    for (const v of [r.level, r.target_repetitions, r.active_limit_ms / 1000 + ' s', '+' + r.reward_points, '-' + r.timeout_deduction]) { const td = document.createElement('td'); td.textContent = v; tr.append(td); }
+    return tr; }));
+}
+$('member').value = new URLSearchParams(location.search).get('member') || crypto.randomUUID();
+$('exercise').onchange = rules;
+$('assess').onclick = async () => { try { const a = await api('/members/' + $('member').value.trim() + '/assessments', { exercise: $('exercise').value,
+  observed_repetitions: Number($('observed').value), active_ms: 60000, trainer_id: TRAINER, approved_level: Number($('level').value) });
+  $('result').textContent = 'Trainer approved level ' + a.approved_level + ' for ' + a.exercise + '.'; } catch (e) { $('result').textContent = e.message; } };
+$('next').onclick = async () => { try { const n = await api('/members/' + $('member').value.trim() + '/next', { exercise: $('exercise').value });
+  $('result').innerHTML = ''; const big = document.createElement('div'); big.className = 'big';
+  big.textContent = n.rule.target_repetitions + ' ' + n.rule.exercise.toLowerCase().replace('_', ' ') + 's in ' + n.rule.active_limit_ms / 1000 + ' s';
+  $('result').append(big, 'Level ' + n.rule.level + ' (trainer-approved level ' + n.approved_level + ') · adaptation ' + n.adaptation + '\n' + n.reason);
+  } catch (e) { $('result').textContent = e.message; } };
+rules();
+</script>
+</body>
+</html>
