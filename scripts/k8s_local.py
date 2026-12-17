@@ -69,8 +69,10 @@ def secret(name, namespace, values):
         if not missing:
             print(f"secret {namespace}/{name} already exists; keeping its values")
             return
-        patch = {"data": {k: base64.b64encode(v.encode()).decode() for k, v in missing.items()}}
-        kubectl("patch", "secret", name, "-n", namespace, "--type=merge", "-p", json.dumps(patch))
+        current["data"].update({k: base64.b64encode(v.encode()).decode() for k, v in missing.items()})
+        for field in ("resourceVersion", "uid", "creationTimestamp", "managedFields", "annotations"):
+            current["metadata"].pop(field, None)
+        apply_yaml(json.dumps(current))      # through stdin, so no value appears in the printed command
         print(f"secret {namespace}/{name}: added {', '.join(sorted(missing))}; existing values kept")
         return
     data = {k: base64.b64encode(v.encode()).decode() for k, v in values.items()}
