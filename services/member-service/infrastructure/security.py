@@ -22,18 +22,21 @@ def b64(data: bytes) -> str:
 
 
 class MemberConfirmation:
-    def __init__(self, signing_key: bytes, staff_key: str):
-        if len(signing_key) != 32 or len(staff_key) != 64:
+    def __init__(self, signing_key: bytes, staff_key: str, feed_key: str | None = None):
+        if len(signing_key) != 32 or len(staff_key) != 64 or (feed_key is not None and len(feed_key) != 64):
             raise ValueError("Member confirmation credentials are incomplete")
         self.key = signing_key
         self.staff_key = staff_key
+        self.feed_key = feed_key
         self.secure = os.environ.get("MEMBER_COOKIE_SECURE", "false").lower() == "true"
 
     @classmethod
     def from_environment(cls):
         secret = Path(os.environ["MEMBER_SESSION_KEY_FILE"]).read_text(encoding="ascii").strip()
         staff = Path(os.environ["MEMBER_STAFF_KEY_FILE"]).read_text(encoding="ascii").strip()
-        return cls(bytes.fromhex(secret), staff)
+        feed_file = os.environ.get("MEMBER_FEED_KEY_FILE")
+        feed = Path(feed_file).read_text(encoding="ascii").strip() if feed_file else None
+        return cls(bytes.fromhex(secret), staff, feed)
 
     def csrf(self, context: AuthContext) -> str:
         return hmac.new(self.key, ("csrf:" + context.nonce).encode("ascii"), hashlib.sha256).hexdigest()
@@ -48,6 +51,12 @@ class MemberConfirmation:
         return self.csrf(AuthContext("member", member_id, nonce))
 
     def authorize(self, request: Request) -> AuthContext:
+        feed = request.headers.get("x-feed-key")
+        if feed:
+            # Score Management reads only the registration feed with this key (AC-32.4).
+            if self.feed_key and hmac.compare_digest(feed.encode("utf-8"), self.feed_key.encode("ascii")):
+                return AuthContext("feed")
+            raise HTTPException(401, "Feed access was not confirmed.")
         staff = request.headers.get("x-staff-key")
         if staff:
             if hmac.compare_digest(staff.encode("utf-8"), self.staff_key.encode("ascii")):

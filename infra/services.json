@@ -208,7 +208,7 @@
       "ISessionControl": "http://session-service:8000"
     },
     "external_interfaces": [],
-    "implemented_operations": ["record_outcome", "result", "approved_summary", "history", "leaderboard"],
-    "implemented_http_paths": ["/api/scoring/outcomes", "/api/scoring/sessions/{session_id}", "/api/scoring/members/{member_id}/approved-summary", "/api/scoring/members/{member_id}/history", "/api/scoring/leaderboard"]
+    "implemented_operations": ["record_outcome", "result", "approved_summary", "history", "leaderboard", "rankings", "board", "participation", "sync_registrations"],
+    "implemented_http_paths": ["/api/scoring/outcomes", "/api/scoring/sessions/{session_id}", "/api/scoring/members/{member_id}/approved-summary", "/api/scoring/members/{member_id}/history", "/api/scoring/leaderboard", "/api/scoring/rankings", "/api/scoring/board", "/api/scoring/participation", "/api/scoring/registrations/sync"]
   }
 ]

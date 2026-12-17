@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from psycopg.rows import dict_row
 
-from domain.models import ApprovedSummary, HistoryEntry, OutcomeConflict, Receipt
+from domain.models import ApprovedSummary, HistoryEntry, OutcomeConflict, Participation, Receipt, Total
 
 RECEIPT = ("SELECT p.session_id, p.outcome_status, p.ranked, p.winner_member_id, p.is_tie, "
            "e.member_id, e.delta FROM processed_sessions p JOIN score_entries e ON e.session_id = p.session_id "
@@ -112,3 +112,64 @@ class SqlScoringStore:
         with self.settings.connect() as connection, connection.cursor(row_factory=dict_row) as cursor:
             return cursor.execute("SELECT member_id, display_name, leaderboard_points, position "
                                   "FROM overall_leaderboard ORDER BY position, display_name LIMIT %s", (limit,)).fetchall()
+
+    # --- US-32 ----------------------------------------------------------------------------------
+    def comparable_totals(self, exercise, level):
+        with self.settings.connect() as connection, connection.cursor(row_factory=dict_row) as cursor:
+            rows = cursor.execute(
+                "SELECT e.member_id, m.display_name, SUM(e.delta) AS points FROM score_entries e "
+                "JOIN member_scores m ON m.member_id = e.member_id "
+                "WHERE e.leaderboard_eligible AND e.exercise = %s AND e.challenge_level = %s "
+                "GROUP BY e.member_id, m.display_name", (exercise, level)).fetchall()
+            return [Total(r["member_id"], r["display_name"], int(r["points"])) for r in rows]
+
+    def board(self):
+        # One statement, so the version and the rows come from the same committed snapshot (AC-32.10).
+        with self.settings.connect() as connection, connection.cursor(row_factory=dict_row) as cursor:
+            rows = cursor.execute(
+                "SELECT s.version, m.member_id, m.display_name, m.leaderboard_points FROM leaderboard_state s "
+                "LEFT JOIN member_scores m ON TRUE WHERE s.state_id = 1").fetchall()
+            return rows[0]["version"], [Total(r["member_id"], r["display_name"], int(r["leaderboard_points"]))
+                                        for r in rows if r["member_id"] is not None]
+
+    def participation(self):
+        with self.settings.connect() as connection, connection.cursor(row_factory=dict_row) as cursor:
+            rows = cursor.execute(
+                "SELECT m.member_id, m.display_name, COUNT(e.entry_id) AS approved_attempts, "
+                "COALESCE(SUM(e.delta), 0) AS points FROM member_scores m "
+                "LEFT JOIN score_entries e ON e.member_id = m.member_id AND e.leaderboard_eligible "
+                "GROUP BY m.member_id, m.display_name ORDER BY m.display_name, m.member_id").fetchall()
+            return [Participation(r["member_id"], r["display_name"], r["approved_attempts"], int(r["points"]))
+                    for r in rows]
+
+    def registration_cursor(self):
+        with self.settings.connect() as connection, connection.cursor(row_factory=dict_row) as cursor:
+            return cursor.execute("SELECT last_sequence FROM registration_cursors "
+                                  "WHERE consumer_name = 'member-registration'").fetchone()["last_sequence"]
+
+    def add_registrations(self, events, next_cursor):
+        """One zero-point board entry and one MEMBER_REGISTERED board event per new member (AC-32.4)."""
+        with self.settings.connect() as connection, connection.cursor(row_factory=dict_row) as cursor:
+            last = cursor.execute("SELECT last_sequence FROM registration_cursors "
+                                  "WHERE consumer_name = 'member-registration' FOR UPDATE").fetchone()["last_sequence"]
+            added = 0
+            for event in events:
+                if event["sequence"] <= last:
+                    continue                    # another replica or an earlier sync already took it
+                inserted = cursor.execute(
+                    "INSERT INTO member_scores (member_id, display_name, registration_event_id) VALUES (%s, %s, %s) "
+                    "ON CONFLICT DO NOTHING RETURNING member_id",
+                    (event["member_id"], event["display_name"], event["event_id"])).fetchone()
+                if inserted is None:
+                    continue                    # already on the board from an earlier scored outcome
+                version = cursor.execute("UPDATE leaderboard_state SET version = version + 1 WHERE state_id = 1 "
+                                         "RETURNING version").fetchone()["version"]
+                event_id = uuid4()
+                cursor.execute("INSERT INTO leaderboard_outbox (event_id, version, event_type) "
+                               "VALUES (%s, %s, 'MEMBER_REGISTERED')", (event_id, version))
+                cursor.execute("INSERT INTO leaderboard_outbox_members (event_id, member_id) VALUES (%s, %s)",
+                               (event_id, event["member_id"]))
+                added += 1
+            cursor.execute("UPDATE registration_cursors SET last_sequence = GREATEST(last_sequence, %s) "
+                           "WHERE consumer_name = 'member-registration'", (next_cursor,))
+            return added

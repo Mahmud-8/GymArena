@@ -45,6 +45,7 @@ spec:
           env:
             - {name: DB_NAME, value: gymarena_scoring}
             - {name: DB_USER, value: gymarena_scoring}
+            - {name: MEMBER_FEED_KEY_FILE, value: /credentials/member_feed_key}
           readinessProbe:
             httpGet: {path: /health/ready, port: http}
             initialDelaySeconds: 5
@@ -70,11 +71,17 @@ spec:
             - {name: tmp, mountPath: /tmp}
       volumes:
         - name: credentials
-          secret:
-            secretName: gymarena-db-credentials
+          projected:
             defaultMode: 0440
-            items:
-              - {key: scoring, path: password}
+            sources:
+              - secret:
+                  name: gymarena-db-credentials
+                  items:
+                    - {key: scoring, path: password}
+              - secret:
+                  name: gymarena-member-keys
+                  items:
+                    - {key: feed_key, path: member_feed_key}
         - name: tmp
           emptyDir:
             sizeLimit: 16Mi
