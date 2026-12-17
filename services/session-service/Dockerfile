@@ -11,12 +11,17 @@ WORKDIR /app
 COPY --from=dependencies /opt/venv /opt/venv
 COPY --chown=10001:10001 packages/runtime/gymarena_runtime ./gymarena_runtime
 COPY --chown=10001:10001 services/session-service/api ./api
+COPY --chown=10001:10001 services/session-service/application ./application
+COPY --chown=10001:10001 services/session-service/domain ./domain
+COPY --chown=10001:10001 services/session-service/infrastructure ./infrastructure
+COPY --chown=10001:10001 services/session-service/db ./db
+COPY --chown=10001:10001 services/session-service/web ./web
 ARG VCS_REF=working-tree
 ARG APP_VERSION=1.0.0
 ENV APP_VERSION=${APP_VERSION}
 LABEL org.opencontainers.image.source="https://github.com/Mahmud-8/GymArena" \
       org.opencontainers.image.revision="${VCS_REF}"
-LABEL org.opencontainers.image.title="GymArena session-service foundation"
+LABEL org.opencontainers.image.title="GymArena session service"
 USER 10001:10001
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=5s --start-period=15s --retries=5 \

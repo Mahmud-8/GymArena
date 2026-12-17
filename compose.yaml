@@ -171,6 +171,8 @@ services:
       DB_NAME: gymarena_session
       DB_USER: gymarena_session
       DB_PASSWORD_FILE: /credentials/password
+      # One kiosk and one replica here: a restart closes live attempts as INCOMPLETE (AC-12.3).
+      SESSION_RECOVER_ON_START: "true"
     volumes:
       - session-credentials:/credentials:ro
     ports:

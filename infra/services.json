@@ -70,9 +70,12 @@
       "IMemberProfile": "http://member-service:8000",
       "IRecognition": "http://recognition-service:8000",
       "IExerciseTracking": "http://exercise-tracking-service:8000",
-      "IChallenge": "http://challenge-service:8000"
+      "IChallenge": "http://challenge-service:8000",
+      "IScoring": "http://scoring-service:8000"
     },
-    "external_interfaces": []
+    "external_interfaces": [],
+    "implemented_operations": ["create", "get", "start", "progress", "pause", "resume", "finish", "report_discomfort", "close_unresolved", "outcome", "deliver_outcome", "recover"],
+    "implemented_http_paths": ["/api/sessions", "/api/sessions/{session_id}", "/api/sessions/{session_id}/start", "/api/sessions/{session_id}/progress", "/api/sessions/{session_id}/pause", "/api/sessions/{session_id}/resume", "/api/sessions/{session_id}/finish", "/api/sessions/{session_id}/discomfort", "/api/sessions/{session_id}/close", "/api/sessions/{session_id}/outcome", "/api/sessions/{session_id}/outcome/delivery", "/api/session-recovery"]
   },
   {
     "id": "notification",
@@ -119,15 +122,16 @@
       "weight_measurements",
       "member_registered_outbox",
       "registration_feed_state",
-      "member_registration_requests"
+      "member_registration_requests",
+      "scale_readings"
     ],
     "views": [],
     "dependencies": {},
     "external_interfaces": [
       "IScaleInput"
     ],
-    "implemented_operations": ["register", "resolve", "get", "correct", "registered", "face_enrollment", "face_identification"],
-    "implemented_http_paths": ["/api/members", "/api/member-access", "/api/member-session", "/api/members/{member_id}", "/api/member-registrations", "/api/members/{member_id}/face-enrollment", "/api/face-identifications"]
+    "implemented_operations": ["register", "resolve", "get", "correct", "registered", "face_enrollment", "face_identification", "capture_weight", "confirm_weight", "reject_weight", "weight_history"],
+    "implemented_http_paths": ["/api/members", "/api/member-access", "/api/member-session", "/api/members/{member_id}", "/api/member-registrations", "/api/members/{member_id}/face-enrollment", "/api/face-identifications", "/api/members/{member_id}/weight-readings", "/api/members/{member_id}/weight-readings/{reading_id}/confirm", "/api/members/{member_id}/weight-readings/{reading_id}/reject", "/api/members/{member_id}/weight-history"]
   },
   {
     "id": "recognition",

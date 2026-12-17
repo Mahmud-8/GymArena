@@ -47,10 +47,14 @@ jobs:
         run: python tests/smoke_notifications.py --report ci-evidence/notifications.json
       - name: Verify face agreement withdrawal through the kiosk
         run: python tests/smoke_recognition.py --report ci-evidence/recognition.json
+      - name: Verify confirmed scale readings and private weight history
+        run: python tests/smoke_scale.py --report ci-evidence/scale.json
       - name: Verify approved challenges, single scoring and follow-up
         run: python tests/smoke_challenge_scoring.py --report ci-evidence/challenge-scoring.json
       - name: Verify comparable rankings, the shared board and the manager overview
         run: python tests/smoke_rankings.py --report ci-evidence/rankings.json
+      - name: Verify solo and 1v1 sessions, joint pause and final status
+        run: python tests/smoke_sessions.py --report ci-evidence/sessions.json
       - name: Export the exact tested images
         if: github.event_name != 'pull_request'
         run: python scripts/ci_images.py export --directory ci-images
