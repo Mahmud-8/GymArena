@@ -126,8 +126,8 @@
     "external_interfaces": [
       "IScaleInput"
     ],
-    "implemented_operations": ["register", "resolve", "get", "correct", "registered"],
-    "implemented_http_paths": ["/api/members", "/api/member-access", "/api/member-session", "/api/members/{member_id}", "/api/member-registrations"]
+    "implemented_operations": ["register", "resolve", "get", "correct", "registered", "face_enrollment", "face_identification"],
+    "implemented_http_paths": ["/api/members", "/api/member-access", "/api/member-session", "/api/members/{member_id}", "/api/member-registrations", "/api/members/{member_id}/face-enrollment", "/api/face-identifications"]
   },
   {
     "id": "recognition",
@@ -150,7 +150,9 @@
     },
     "external_interfaces": [
       "ICameraFeed"
-    ]
+    ],
+    "implemented_operations": ["status", "enroll", "withdraw", "identify"],
+    "implemented_http_paths": ["/api/recognition/enrollments/{member_id}", "/api/recognition/identifications"]
   },
   {
     "id": "challenge",

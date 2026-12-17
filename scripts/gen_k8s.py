@@ -61,7 +61,8 @@ def secret_template():
 #   python scripts/k8s_local.py secrets
 # and is never committed. Keys: one password per database role, plus the admin role.
 # The same command creates gymarena-member-keys (session_key, staff_key: 64 hex chars each)
-# for the member-service kiosk confirmation.
+# for the member-service kiosk confirmation, and gymarena-recognition-keys (reference_key)
+# for the recognition-service face-reference encryption.
 apiVersion: v1
 kind: Secret
 metadata:
@@ -162,20 +163,29 @@ spec:
 """
 
 
-# member-service signs kiosk confirmations; its two keys live in their own Secret
-# (created by scripts/k8s_local.py) and are projected next to the DB password.
+# member-service signs kiosk confirmations and recognition-service encrypts face references;
+# their keys live in their own Secrets (created by scripts/k8s_local.py) and are projected next
+# to the DB password.
 MEMBER_KEYS = "gymarena-member-keys"
+RECOGNITION_KEYS = "gymarena-recognition-keys"
+KEYED = {
+    "member-service": (MEMBER_KEYS, ["session_key", "staff_key"], """
+            - {name: MEMBER_SESSION_KEY_FILE, value: /credentials/session_key}
+            - {name: MEMBER_STAFF_KEY_FILE, value: /credentials/staff_key}
+            - {name: MEMBER_COOKIE_SECURE, value: "false"}"""),
+    "recognition-service": (RECOGNITION_KEYS, ["reference_key"], """
+            - {name: RECOGNITION_REFERENCE_KEY_FILE, value: /credentials/reference_key}"""),
+}
 
 
 def service(s):
     name = s["folder"]
     replicas = REPLICAS.get(name, 1)
-    keyed = name == "member-service"
-    extra_env = ("""
-            - {name: MEMBER_SESSION_KEY_FILE, value: /credentials/session_key}
-            - {name: MEMBER_STAFF_KEY_FILE, value: /credentials/staff_key}
-            - {name: MEMBER_COOKIE_SECURE, value: "false"}""" if keyed else "")
+    keyed = name in KEYED
+    extra_env = KEYED[name][2] if keyed else ""
     if keyed:
+        secret_name, keys, _ = KEYED[name]
+        items = "\n".join(f"                    - {{key: {k}, path: {k}}}" for k in keys)
         credentials = f"""        - name: credentials
           projected:
             defaultMode: 0440
@@ -185,10 +195,9 @@ def service(s):
                   items:
                     - {{key: {s['id']}, path: password}}
               - secret:
-                  name: {MEMBER_KEYS}
+                  name: {secret_name}
                   items:
-                    - {{key: session_key, path: session_key}}
-                    - {{key: staff_key, path: staff_key}}"""
+{items}"""
     else:
         credentials = f"""        - name: credentials
           secret:

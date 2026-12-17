@@ -11,12 +11,15 @@ WORKDIR /app
 COPY --from=dependencies /opt/venv /opt/venv
 COPY --chown=10001:10001 packages/runtime/gymarena_runtime ./gymarena_runtime
 COPY --chown=10001:10001 services/recognition-service/api ./api
+COPY --chown=10001:10001 services/recognition-service/application ./application
+COPY --chown=10001:10001 services/recognition-service/domain ./domain
+COPY --chown=10001:10001 services/recognition-service/infrastructure ./infrastructure
 ARG VCS_REF=working-tree
 ARG APP_VERSION=1.0.0
 ENV APP_VERSION=${APP_VERSION}
 LABEL org.opencontainers.image.source="https://github.com/Mahmud-8/GymArena" \
       org.opencontainers.image.revision="${VCS_REF}"
-LABEL org.opencontainers.image.title="GymArena recognition-service foundation"
+LABEL org.opencontainers.image.title="GymArena face recognition service"
 USER 10001:10001
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=5s --start-period=15s --retries=5 \
