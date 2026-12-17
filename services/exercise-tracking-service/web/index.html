@@ -25,6 +25,7 @@
   button:disabled { opacity:.45; cursor:default; }
   #log { grid-column:1/-1; }
   #log ol { margin:0; padding-left:20px; font:13px/1.6 ui-monospace, Consolas, monospace; max-height:220px; overflow:auto; }
+  [hidden] { display:none !important; }
 </style>
 </head>
 <body>
@@ -36,30 +37,44 @@
   <button id="resume" disabled>Resume</button>
 </header>
 <main>
-  <section data-position="1">
-    <h2>Position 1 · Squat</h2>
+  <section data-position="1" data-exercise="SQUAT">
+    <h2>Position 1 · <span class="exercise">Squat</span></h2>
     <div class="meta">Member <span class="member">-</span></div>
     <div class="count">0</div>
     <span class="pill reliable ok">Tracked</span>
     <div class="cue"></div>
-    <div class="row">
+    <div class="row" data-for="SQUAT">
       <button data-move="squat">Full squat</button>
       <button data-move="shallow">Shallow squat</button>
       <button data-move="half">Go down and stop</button>
       <button data-move="blur">Low-visibility shallow squat</button>
+    </div>
+    <div class="row" data-for="JUMPING_JACK">
+      <button data-move="jack">Full jumping jack</button>
+      <button data-move="noarms">Feet apart, arms down</button>
+    </div>
+    <div class="row">
       <button data-move="lose">Leave the camera view</button>
       <button data-move="back">Step back in</button>
     </div>
   </section>
-  <section data-position="2">
-    <h2>Position 2 · Jumping jack</h2>
+  <section data-position="2" data-exercise="JUMPING_JACK">
+    <h2>Position 2 · <span class="exercise">Jumping jack</span></h2>
     <div class="meta">Member <span class="member">-</span></div>
     <div class="count">0</div>
     <span class="pill reliable ok">Tracked</span>
     <div class="cue"></div>
-    <div class="row">
+    <div class="row" data-for="SQUAT">
+      <button data-move="squat">Full squat</button>
+      <button data-move="shallow">Shallow squat</button>
+      <button data-move="half">Go down and stop</button>
+      <button data-move="blur">Low-visibility shallow squat</button>
+    </div>
+    <div class="row" data-for="JUMPING_JACK">
       <button data-move="jack">Full jumping jack</button>
       <button data-move="noarms">Feet apart, arms down</button>
+    </div>
+    <div class="row">
       <button data-move="lose">Leave the camera view</button>
       <button data-move="back">Step back in</button>
     </div>
@@ -80,7 +95,18 @@ const MOVES = {
   lose:    [F(170,false,false,.2)],
   back:    [F(170,false,false)],
 };
-let session = null;
+// ?session=<id> attaches to a session created by the session desk (port 8103); that desk starts,
+// pauses and resumes it, so this page only sends the pose frames.
+let session = new URLSearchParams(location.search).get('session');
+const attached = Boolean(session);
+const NAMES = { SQUAT: 'Squat', JUMPING_JACK: 'Jumping jack' };
+function showMoves() {
+  document.querySelectorAll('section[data-position]').forEach((c) => {
+    c.querySelector('.exercise').textContent = NAMES[c.dataset.exercise];
+    c.querySelectorAll('.row[data-for]').forEach((row) => { row.hidden = row.dataset.for !== c.dataset.exercise; });
+  });
+}
+showMoves();
 const api = async (path, body) => {
   const response = await fetch('/api/tracking' + path, {
     method: body === undefined ? 'GET' : 'POST',
@@ -105,6 +131,7 @@ function render(view) {
   document.getElementById('resume').disabled = view.active;
   for (const p of view.participants) {
     const c = card(p.position);
+    c.dataset.exercise = p.exercise;
     c.querySelector('.count').textContent = p.accepted_count;
     c.querySelector('.member').textContent = p.member_id.slice(0, 8);
     const pill = c.querySelector('.reliable');
@@ -112,9 +139,15 @@ function render(view) {
     pill.className = 'pill reliable ' + (p.reliable ? 'ok' : 'lost');
   }
 }
-async function refresh() { if (session) render(await api(`/sessions/${session}`)); }
+async function refresh() { if (session) { render(await api(`/sessions/${session}`)); showMoves(); } }
+if (attached) {
+  ['start', 'pause', 'resume'].forEach((id) => { document.getElementById(id).hidden = true; });
+  refresh().then(() => log(`Attached to session ${session.slice(0, 8)}; the session desk controls start, pause and resume.`))
+    .catch((error) => log('Attach failed: ' + error.message));
+}
 document.getElementById('start').onclick = async () => {
   session = crypto.randomUUID();
+  card(1).dataset.exercise = 'SQUAT'; card(2).dataset.exercise = 'JUMPING_JACK'; showMoves();
   await api(`/sessions/${session}/participants`, { position: 1, member_id: crypto.randomUUID(), exercise: 'SQUAT' });
   await api(`/sessions/${session}/participants`, { position: 2, member_id: crypto.randomUUID(), exercise: 'JUMPING_JACK' });
   const result = await api(`/sessions/${session}/resume`, {});
