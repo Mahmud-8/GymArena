@@ -1,7 +1,8 @@
-"""IMemberProfile registration/correction slice; measurement remains planned."""
+"""IMemberProfile slice: registration and correction, the face gateway, and scale readings with weight history."""
 import os
 from contextlib import asynccontextmanager
 from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Annotated
 from uuid import UUID
@@ -15,8 +16,11 @@ from pydantic import BaseModel, ConfigDict, Field, UUID4, field_validator
 
 from gymarena_runtime import create_app
 from gymarena_runtime.app import DatabaseSettings
+from application.measurements import MeasurementService, UnknownReading, utc_now
 from application.profiles import RegistrationService
+from domain.measurements import InvalidScaleReading, ReadingNotPending, ScaleReading, ScaleUnavailable
 from domain.models import AuthContext, CodeAllocationUnavailable, Registration, RegistrationConflict, StaleProfile, normalize_name
+from infrastructure.measurements import SqlMeasurementStore
 from infrastructure.repository import SqlMemberStore
 from infrastructure.recognition import RecognitionClient, RecognitionFailure
 from infrastructure.security import COOKIE, MemberConfirmation, SESSION_SECONDS
@@ -24,10 +28,12 @@ from infrastructure.security import COOKIE, MemberConfirmation, SESSION_SECONDS
 CONFIG = {
     "folder": "member-service", "name": "Member Management", "interface": "IMemberProfile",
     "requirements": "FR-09, FR-10",
-    "tables": ["members", "weight_measurements", "member_registered_outbox", "registration_feed_state", "member_registration_requests"],
+    "tables": ["members", "weight_measurements", "member_registered_outbox", "registration_feed_state",
+               "member_registration_requests", "scale_readings"],
     "views": [], "dependencies": {}, "external_interfaces": ["IScaleInput"],
     "implemented_operations": ["register", "resolve", "get", "correct", "registered", "face_enrollment",
-                               "face_identification"],
+                               "face_identification", "capture_weight", "confirm_weight", "reject_weight",
+                               "weight_history"],
 }
 
 
@@ -88,6 +94,35 @@ class FaceEnrollmentView(BaseModel):
 class FaceCheckView(BaseModel):
     suggested: bool
     first_name: str | None
+
+
+class ScaleBody(BaseModel):
+    """What the scale supplies through IScaleInput; the kiosk's simulated scale posts the same fields."""
+    model_config = ConfigDict(extra="forbid")
+    connected: bool
+    weight_kg: Decimal | None = Field(default=None, ge=0, le=1000, max_digits=7, decimal_places=3)
+    stable: bool = False
+
+
+class ReadingView(BaseModel):
+    reading_id: UUID
+    member_id: UUID
+    weight_kg: float
+    read_at: datetime
+    status: str
+    decided_at: datetime | None
+
+
+class MeasurementView(BaseModel):
+    measurement_id: UUID
+    weight_kg: float
+    captured_at: datetime
+    confirmed_at: datetime
+
+
+class HistoryView(BaseModel):
+    latest: MeasurementView | None
+    earlier: list[MeasurementView]
 
 
 class SessionView(BaseModel):
@@ -209,7 +244,44 @@ class FaceEnrollmentApi:
                     "first_name": profile.full_name.split()[0] if profile else None}
 
 
+class MeasurementApi:
+    """US-19 and US-20: only the confirmed member captures, confirms and reads their own weight."""
+
+    def __init__(self, confirmation: MemberConfirmation, measurements: MeasurementService):
+        self.router = router = APIRouter(prefix="/api", tags=["weight"])
+        principal = Depends(confirmation.authorize)
+
+        def own(context: AuthContext, member_id: UUID, request: Request | None = None):
+            # AC-20.3: another member or staff is refused the same way, without saying whether data exists.
+            if context.role != "member" or context.member_id != member_id:
+                raise HTTPException(403, "This session cannot record or read another member's weight.")
+            if request is not None:
+                confirmation.require_csrf(request, context)
+
+        @router.post("/members/{member_id}/weight-readings", response_model=ReadingView, status_code=201)
+        def capture(member_id: UUID, body: ScaleBody, request: Request, context: AuthContext = principal):
+            own(context, member_id, request)
+            return measurements.capture(member_id, ScaleReading(body.connected, body.weight_kg, body.stable, utc_now()))
+
+        @router.post("/members/{member_id}/weight-readings/{reading_id}/confirm", response_model=ReadingView)
+        def confirm(member_id: UUID, reading_id: UUID, request: Request, context: AuthContext = principal):
+            own(context, member_id, request)
+            return measurements.confirm(member_id, reading_id)
+
+        @router.post("/members/{member_id}/weight-readings/{reading_id}/reject", response_model=ReadingView)
+        def reject(member_id: UUID, reading_id: UUID, request: Request, context: AuthContext = principal):
+            own(context, member_id, request)
+            return measurements.reject(member_id, reading_id)
+
+        @router.get("/members/{member_id}/weight-history", response_model=HistoryView)
+        def history(member_id: UUID, context: AuthContext = principal):
+            own(context, member_id)
+            rows = measurements.history(member_id)
+            return {"latest": rows[0] if rows else None, "earlier": rows[1:]}
+
+
 store = SqlMemberStore(DatabaseSettings.from_environment())
+measurement_store = SqlMeasurementStore(store.settings)
 
 
 @asynccontextmanager
@@ -224,6 +296,8 @@ registration_service = RegistrationService(store)
 recognition_client = RecognitionClient(os.environ.get("RECOGNITION_URL", "http://recognition-service:8000"))
 app.include_router(MemberProfileApi(registration_service, confirmation).router)
 app.include_router(FaceEnrollmentApi(registration_service, confirmation, recognition_client).router)
+measurement_service = MeasurementService(measurement_store)
+app.include_router(MeasurementApi(confirmation, measurement_service).router)
 
 
 @app.middleware("http")
@@ -255,6 +329,26 @@ async def retry_conflict(_request, _error):
 @app.exception_handler(RecognitionFailure)
 async def recognition_failure(_request, error):
     return JSONResponse(status_code=error.status, content={"detail": error.detail})
+
+
+@app.exception_handler(ScaleUnavailable)
+async def scale_unavailable(_request, _error):
+    return JSONResponse(status_code=503, content={"detail": "The scale is not available. Nothing was saved and your last accepted weight is unchanged."})
+
+
+@app.exception_handler(InvalidScaleReading)
+async def invalid_reading(_request, _error):
+    return JSONResponse(status_code=422, content={"detail": "The scale reading was not stable or is outside 20 to 300 kg. Nothing was saved and your last accepted weight is unchanged. Stand still and try again."})
+
+
+@app.exception_handler(UnknownReading)
+async def unknown_reading(_request, _error):
+    return JSONResponse(status_code=404, content={"detail": "No reading with that reference is waiting for you. Step on the scale again."})
+
+
+@app.exception_handler(ReadingNotPending)
+async def decided_reading(_request, _error):
+    return JSONResponse(status_code=409, content={"detail": "This reading was already confirmed or rejected."})
 
 
 @app.exception_handler(StaleProfile)
