@@ -108,6 +108,36 @@ public class ChallengeSession {
         status = SessionStatus.INCOMPLETE;
     }
 
+    /**
+     * AC-12.3: an application restart ends a live (ACTIVE or PAUSED) attempt as INCOMPLETE and
+     * records the restart as its interruption; the active time counted so far is kept.
+     */
+    public void interruptByRestart(Instant now) {
+        if (status != SessionStatus.ACTIVE && status != SessionStatus.PAUSED) {
+            throw new IllegalStateException("Only a live session is interrupted by a restart, not " + status);
+        }
+        if (status == SessionStatus.ACTIVE) {
+            accumulatedActive = accumulatedActive.plus(Duration.between(activeSince, now));
+            activeSince = null;
+        }
+        interruptions.add(new SessionInterruption(InterruptionReason.APPLICATION_RESTART, null, now));
+        status = SessionStatus.INCOMPLETE;
+    }
+
+    /**
+     * AC-12.3: the retrievable record of a closed attempt: members, counts, active time, the
+     * interruption that ended or last paused it, and whether it is a valid (COMPLETED) result.
+     */
+    public SessionRecord record() {
+        if (!status.isFinal()) {
+            throw new IllegalStateException("The outcome is available once the session is closed, not " + status);
+        }
+        InterruptionReason reason = interruptions.isEmpty() ? null : interruptions.get(interruptions.size() - 1).reason();
+        return new SessionRecord(sessionId, status, participants.stream()
+                .map(p -> new SessionRecord.Count(p.getMemberId(), p.getAcceptedRepetitions()))
+                .toList(), accumulatedActive, reason, status == SessionStatus.COMPLETED);
+    }
+
     /** FR-06.2: active time excludes every paused interval. */
     public Duration activeTime(Instant now) {
         if (activeSince == null) {

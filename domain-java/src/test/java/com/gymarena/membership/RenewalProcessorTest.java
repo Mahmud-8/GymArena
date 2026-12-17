@@ -105,4 +105,38 @@ class RenewalProcessorTest {
     void TC_MBS_06_constructorRejectsMissingCollaborators() {
         assertThrows(NullPointerException.class, () -> new RenewalProcessor(null, store, renewalFeed, CLOCK));
     }
+
+    @Test
+    @DisplayName("TC-MBS-27: AC-08.1 the published change carries the member id and the revised expiry")
+    void TC_MBS_27_publishedChange() {
+        when(memberLookup.exists(MEMBER_ID)).thenReturn(true);
+        when(store.findByMemberId(MEMBER_ID)).thenReturn(Optional.of(m42));
+
+        processor.renew(MEMBER_ID, REVISED_EXPIRY, STAFF_ID);
+
+        verify(renewalFeed).publish(new RenewalChanged(MEMBER_ID, CURRENT_EXPIRY, REVISED_EXPIRY));
+    }
+
+    @Test
+    @DisplayName("TC-MBS-28: AC-08.2 a renewal save that fails publishes no renewal event")
+    void TC_MBS_28_failedSavePublishesNothing() {
+        when(memberLookup.exists(MEMBER_ID)).thenReturn(true);
+        when(store.findByMemberId(MEMBER_ID)).thenReturn(Optional.of(m42));
+        doThrow(new IllegalStateException("database unavailable")).when(store).saveRenewal(any(), any());
+
+        assertThrows(IllegalStateException.class, () -> processor.renew(MEMBER_ID, REVISED_EXPIRY, STAFF_ID));
+
+        verifyNoInteractions(renewalFeed);
+    }
+
+    @Test
+    @DisplayName("TC-MBS-29: AC-08.3 after a restart the stored renewal restores the revised expiry as ACTIVE")
+    void TC_MBS_29_restartKeepsRevisedExpiry() {
+        RenewalRecord record = expectedRecord();
+        Membership restored = Membership.restore(MEMBER_ID, WHATSAPP, START, record.revisedExpiry(), TODAY);
+
+        assertEquals(REVISED_EXPIRY, restored.getExpiryDate());
+        assertEquals(MembershipStatus.ACTIVE, restored.getStatus());
+        assertEquals(RenewalChanged.from(record), new RenewalChanged(MEMBER_ID, CURRENT_EXPIRY, REVISED_EXPIRY));
+    }
 }

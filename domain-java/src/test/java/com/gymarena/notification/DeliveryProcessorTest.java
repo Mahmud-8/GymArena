@@ -171,4 +171,33 @@ class DeliveryProcessorTest {
         assertEquals(MessageStatus.ACCEPTED, msg.getStatus());
         verifyNoInteractions(statusReader);
     }
+
+    @Test
+    @DisplayName("TC-NOT-22: AC-15.2 a provider failure acknowledgement marks the accepted message FAILED, nothing is resent")
+    void TC_NOT_22_providerFailureAcknowledgement() throws Exception {
+        MessageRecord msg = acceptedMessage();
+        when(store.findMessage("MSG-9001")).thenReturn(Optional.of(msg));
+
+        assertEquals(MessageStatus.FAILED, processor.onProviderFailed("MSG-9001").getStatus());
+
+        assertEquals("wamid-1", msg.getProviderMessageId());
+        assertEquals(1, msg.getAttempts());
+        verify(store).saveMessage(msg);
+        verify(sender, never()).send(anyString(), anyString());
+        verifyNoInteractions(statusReader);
+    }
+
+    @Test
+    @DisplayName("TC-NOT-23: AC-15.3 an accepted or delivered message cannot be retried")
+    void TC_NOT_23_noRetryOfAcceptedMessage() throws Exception {
+        MessageRecord msg = acceptedMessage();
+        when(store.findMessage("MSG-9001")).thenReturn(Optional.of(msg));
+        when(statusReader.isConfirmedSent("wamid-1")).thenReturn(false);
+
+        assertThrows(IllegalStateException.class, () -> processor.retry("MSG-9001"));
+
+        assertEquals(MessageStatus.ACCEPTED, msg.getStatus());
+        verify(sender, never()).send(anyString(), anyString());
+        verify(store, never()).saveMessage(any());
+    }
 }
