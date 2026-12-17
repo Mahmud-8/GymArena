@@ -21,7 +21,7 @@ from infrastructure.repository import SqlMemberStore
 from infrastructure.security import MemberConfirmation, SESSION_SECONDS
 
 CONFIG = {
-    "folder": "member-service", "name": "Member Profiles and Measurements", "interface": "IMemberProfile",
+    "folder": "member-service", "name": "Member Management", "interface": "IMemberProfile",
     "requirements": "FR-09, FR-10",
     "tables": ["members", "weight_measurements", "member_registered_outbox", "registration_feed_state", "member_registration_requests"],
     "views": [], "dependencies": {}, "external_interfaces": ["IScaleInput"],

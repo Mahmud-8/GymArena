@@ -25,6 +25,8 @@ COPY --chown=10001:10001 services/member-service/infrastructure ./infrastructure
 COPY --chown=10001:10001 services/member-service/db ./db
 COPY --from=kiosk --chown=10001:10001 /web/dist ./web
 ARG VCS_REF=working-tree
+ARG APP_VERSION=1.0.0
+ENV APP_VERSION=${APP_VERSION}
 LABEL org.opencontainers.image.source="https://github.com/Mahmud-8/GymArena" \
       org.opencontainers.image.revision="${VCS_REF}"
 LABEL org.opencontainers.image.title="GymArena member registration and profile service"

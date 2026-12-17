@@ -1,0 +1,327 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2780" height="1640" viewBox="0 0 2780 1640">
+<rect x="0" y="0" width="2780" height="1640" fill="#FFFFFF"/>
+<polygon points="300.0,44.0 314.0,30.0 2274.0,30.0 2274.0,1590.0 2260.0,1604.0 2260.0,44.0" fill="#EEEDFB" stroke="#5546C8" stroke-width="1.6"/>
+<polyline points="2260.0,44.0 2274.0,30.0" fill="none" stroke="#5546C8" stroke-width="1.6"/>
+<rect x="300.0" y="44.0" width="1960.0" height="1560.0" rx="0" ry="0" fill="#EEEDFB" stroke="#5546C8" stroke-width="1.6"/>
+<text x="312.0" y="66.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A">«device»</text>
+<text x="312.0" y="87.0" font-family="Arial, Helvetica, sans-serif" font-size="18" text-anchor="start" fill="#25205E" font-weight="bold">Developer Laptop</text>
+<text x="312.0" y="106.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A" font-style="italic">Windows 11, Docker Desktop</text>
+<polygon points="330.0,134.0 344.0,120.0 1954.0,120.0 1954.0,1560.0 1940.0,1574.0 1940.0,134.0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<polyline points="1940.0,134.0 1954.0,120.0" fill="none" stroke="#16705A" stroke-width="1.6"/>
+<rect x="330.0" y="134.0" width="1610.0" height="1440.0" rx="0" ry="0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<text x="342.0" y="156.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A">«executionEnvironment»</text>
+<text x="342.0" y="177.0" font-family="Arial, Helvetica, sans-serif" font-size="18" text-anchor="start" fill="#0F3D31" font-weight="bold">Kubernetes (Minikube v1.39, containerd)</text>
+<rect x="360.0" y="225.0" width="1130.0" height="1310.0" rx="6" ry="6" fill="none" stroke="#16705A" stroke-width="1.3" stroke-dasharray="7,5"/>
+<text x="375.0" y="247.0" font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="start" fill="#0F3D31" font-weight="bold">«namespace» gymarena</text>
+<rect x="1525.0" y="225.0" width="390.0" height="1310.0" rx="6" ry="6" fill="none" stroke="#16705A" stroke-width="1.3" stroke-dasharray="7,5"/>
+<text x="1540.0" y="247.0" font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="start" fill="#0F3D31" font-weight="bold">«namespace» monitoring</text>
+<polygon points="420.0,314.0 434.0,300.0 764.0,300.0 764.0,465.0 750.0,479.0 750.0,314.0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<polyline points="750.0,314.0 764.0,300.0" fill="none" stroke="#16705A" stroke-width="1.6"/>
+<rect x="420.0" y="314.0" width="330.0" height="165.0" rx="0" ry="0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<text x="432.0" y="336.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A">«executionEnvironment»</text>
+<text x="432.0" y="357.0" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="start" fill="#0F3D31" font-weight="bold">Pod: exercise-tracking-service</text>
+<rect x="434.0" y="372.0" width="302.0" height="42.0" rx="0" ry="0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.3"/>
+<text x="444.0" y="387.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" fill="#55657A">«artifact»</text>
+<text x="444.0" y="405.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" fill="#1A1A1A" font-weight="bold">gymarena-exercise-tracking-service:1.0.0</text>
+<polygon points="712.0,379.0 721.0,379.0 726.0,384.0 726.0,397.0 712.0,397.0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.0"/>
+<polyline points="721.0,379.0 721.0,384.0 726.0,384.0" fill="none" stroke="#4A4A4A" stroke-width="1.0"/>
+<polygon points="618.0,424.0 708.0,424.0 719.0,435.0 719.0,455.0 618.0,455.0" fill="#FFF8DC" stroke="#C9A227" stroke-width="1.3"/>
+<polyline points="708.0,424.0 708.0,435.0 719.0,435.0" fill="none" stroke="#C9A227" stroke-width="1.3"/>
+<text x="629.0" y="443.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#3A3220">{replicas = 1}</text>
+<polygon points="420.0,509.0 434.0,495.0 764.0,495.0 764.0,660.0 750.0,674.0 750.0,509.0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<polyline points="750.0,509.0 764.0,495.0" fill="none" stroke="#16705A" stroke-width="1.6"/>
+<rect x="420.0" y="509.0" width="330.0" height="165.0" rx="0" ry="0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<text x="432.0" y="531.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A">«executionEnvironment»</text>
+<text x="432.0" y="552.0" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="start" fill="#0F3D31" font-weight="bold">Pod: recognition-service</text>
+<rect x="434.0" y="567.0" width="302.0" height="42.0" rx="0" ry="0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.3"/>
+<text x="444.0" y="582.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" fill="#55657A">«artifact»</text>
+<text x="444.0" y="600.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" fill="#1A1A1A" font-weight="bold">gymarena-recognition-service:1.0.0</text>
+<polygon points="712.0,574.0 721.0,574.0 726.0,579.0 726.0,592.0 712.0,592.0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.0"/>
+<polyline points="721.0,574.0 721.0,579.0 726.0,579.0" fill="none" stroke="#4A4A4A" stroke-width="1.0"/>
+<polygon points="618.0,619.0 708.0,619.0 719.0,630.0 719.0,650.0 618.0,650.0" fill="#FFF8DC" stroke="#C9A227" stroke-width="1.3"/>
+<polyline points="708.0,619.0 708.0,630.0 719.0,630.0" fill="none" stroke="#C9A227" stroke-width="1.3"/>
+<text x="629.0" y="638.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#3A3220">{replicas = 1}</text>
+<polygon points="420.0,704.0 434.0,690.0 764.0,690.0 764.0,855.0 750.0,869.0 750.0,704.0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<polyline points="750.0,704.0 764.0,690.0" fill="none" stroke="#16705A" stroke-width="1.6"/>
+<rect x="420.0" y="704.0" width="330.0" height="165.0" rx="0" ry="0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<text x="432.0" y="726.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A">«executionEnvironment»</text>
+<text x="432.0" y="747.0" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="start" fill="#0F3D31" font-weight="bold">Pod: member-service</text>
+<rect x="434.0" y="762.0" width="302.0" height="42.0" rx="0" ry="0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.3"/>
+<text x="444.0" y="777.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" fill="#55657A">«artifact»</text>
+<text x="444.0" y="795.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" fill="#1A1A1A" font-weight="bold">gymarena-member-service:1.0.0</text>
+<polygon points="712.0,769.0 721.0,769.0 726.0,774.0 726.0,787.0 712.0,787.0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.0"/>
+<polyline points="721.0,769.0 721.0,774.0 726.0,774.0" fill="none" stroke="#4A4A4A" stroke-width="1.0"/>
+<polygon points="618.0,814.0 708.0,814.0 719.0,825.0 719.0,845.0 618.0,845.0" fill="#FFF8DC" stroke="#C9A227" stroke-width="1.3"/>
+<polyline points="708.0,814.0 708.0,825.0 719.0,825.0" fill="none" stroke="#C9A227" stroke-width="1.3"/>
+<text x="629.0" y="833.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#3A3220">{replicas = 1}</text>
+<polygon points="420.0,899.0 434.0,885.0 764.0,885.0 764.0,1050.0 750.0,1064.0 750.0,899.0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<polyline points="750.0,899.0 764.0,885.0" fill="none" stroke="#16705A" stroke-width="1.6"/>
+<rect x="420.0" y="899.0" width="330.0" height="165.0" rx="0" ry="0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<text x="432.0" y="921.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A">«executionEnvironment»</text>
+<text x="432.0" y="942.0" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="start" fill="#0F3D31" font-weight="bold">Pod: notification-service</text>
+<rect x="434.0" y="957.0" width="302.0" height="42.0" rx="0" ry="0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.3"/>
+<text x="444.0" y="972.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" fill="#55657A">«artifact»</text>
+<text x="444.0" y="990.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" fill="#1A1A1A" font-weight="bold">gymarena-notification-service:1.0.0</text>
+<polygon points="712.0,964.0 721.0,964.0 726.0,969.0 726.0,982.0 712.0,982.0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.0"/>
+<polyline points="721.0,964.0 721.0,969.0 726.0,969.0" fill="none" stroke="#4A4A4A" stroke-width="1.0"/>
+<polygon points="618.0,1009.0 708.0,1009.0 719.0,1020.0 719.0,1040.0 618.0,1040.0" fill="#FFF8DC" stroke="#C9A227" stroke-width="1.3"/>
+<polyline points="708.0,1009.0 708.0,1020.0 719.0,1020.0" fill="none" stroke="#C9A227" stroke-width="1.3"/>
+<text x="629.0" y="1028.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#3A3220">{replicas = 1}</text>
+<polygon points="1100.0,314.0 1114.0,300.0 1444.0,300.0 1444.0,465.0 1430.0,479.0 1430.0,314.0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<polyline points="1430.0,314.0 1444.0,300.0" fill="none" stroke="#16705A" stroke-width="1.6"/>
+<rect x="1100.0" y="314.0" width="330.0" height="165.0" rx="0" ry="0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<text x="1112.0" y="336.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A">«executionEnvironment»</text>
+<text x="1112.0" y="357.0" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="start" fill="#0F3D31" font-weight="bold">Pod: membership-service</text>
+<rect x="1114.0" y="372.0" width="302.0" height="42.0" rx="0" ry="0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.3"/>
+<text x="1124.0" y="387.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" fill="#55657A">«artifact»</text>
+<text x="1124.0" y="405.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" fill="#1A1A1A" font-weight="bold">gymarena-membership-service:1.0.0</text>
+<polygon points="1392.0,379.0 1401.0,379.0 1406.0,384.0 1406.0,397.0 1392.0,397.0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.0"/>
+<polyline points="1401.0,379.0 1401.0,384.0 1406.0,384.0" fill="none" stroke="#4A4A4A" stroke-width="1.0"/>
+<polygon points="1298.0,424.0 1388.0,424.0 1399.0,435.0 1399.0,455.0 1298.0,455.0" fill="#FFF8DC" stroke="#C9A227" stroke-width="1.3"/>
+<polyline points="1388.0,424.0 1388.0,435.0 1399.0,435.0" fill="none" stroke="#C9A227" stroke-width="1.3"/>
+<text x="1309.0" y="443.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#3A3220">{replicas = 1}</text>
+<polygon points="1100.0,509.0 1114.0,495.0 1444.0,495.0 1444.0,660.0 1430.0,674.0 1430.0,509.0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<polyline points="1430.0,509.0 1444.0,495.0" fill="none" stroke="#16705A" stroke-width="1.6"/>
+<rect x="1100.0" y="509.0" width="330.0" height="165.0" rx="0" ry="0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<text x="1112.0" y="531.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A">«executionEnvironment»</text>
+<text x="1112.0" y="552.0" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="start" fill="#0F3D31" font-weight="bold">Pod: session-service</text>
+<rect x="1114.0" y="567.0" width="302.0" height="42.0" rx="0" ry="0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.3"/>
+<text x="1124.0" y="582.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" fill="#55657A">«artifact»</text>
+<text x="1124.0" y="600.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" fill="#1A1A1A" font-weight="bold">gymarena-session-service:1.0.0</text>
+<polygon points="1392.0,574.0 1401.0,574.0 1406.0,579.0 1406.0,592.0 1392.0,592.0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.0"/>
+<polyline points="1401.0,574.0 1401.0,579.0 1406.0,579.0" fill="none" stroke="#4A4A4A" stroke-width="1.0"/>
+<polygon points="1298.0,619.0 1388.0,619.0 1399.0,630.0 1399.0,650.0 1298.0,650.0" fill="#FFF8DC" stroke="#C9A227" stroke-width="1.3"/>
+<polyline points="1388.0,619.0 1388.0,630.0 1399.0,630.0" fill="none" stroke="#C9A227" stroke-width="1.3"/>
+<text x="1309.0" y="638.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#3A3220">{replicas = 2}</text>
+<polygon points="1100.0,704.0 1114.0,690.0 1444.0,690.0 1444.0,855.0 1430.0,869.0 1430.0,704.0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<polyline points="1430.0,704.0 1444.0,690.0" fill="none" stroke="#16705A" stroke-width="1.6"/>
+<rect x="1100.0" y="704.0" width="330.0" height="165.0" rx="0" ry="0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<text x="1112.0" y="726.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A">«executionEnvironment»</text>
+<text x="1112.0" y="747.0" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="start" fill="#0F3D31" font-weight="bold">Pod: challenge-service</text>
+<rect x="1114.0" y="762.0" width="302.0" height="42.0" rx="0" ry="0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.3"/>
+<text x="1124.0" y="777.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" fill="#55657A">«artifact»</text>
+<text x="1124.0" y="795.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" fill="#1A1A1A" font-weight="bold">gymarena-challenge-service:1.0.0</text>
+<polygon points="1392.0,769.0 1401.0,769.0 1406.0,774.0 1406.0,787.0 1392.0,787.0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.0"/>
+<polyline points="1401.0,769.0 1401.0,774.0 1406.0,774.0" fill="none" stroke="#4A4A4A" stroke-width="1.0"/>
+<polygon points="1298.0,814.0 1388.0,814.0 1399.0,825.0 1399.0,845.0 1298.0,845.0" fill="#FFF8DC" stroke="#C9A227" stroke-width="1.3"/>
+<polyline points="1388.0,814.0 1388.0,825.0 1399.0,825.0" fill="none" stroke="#C9A227" stroke-width="1.3"/>
+<text x="1309.0" y="833.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#3A3220">{replicas = 1}</text>
+<polygon points="1100.0,899.0 1114.0,885.0 1444.0,885.0 1444.0,1050.0 1430.0,1064.0 1430.0,899.0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<polyline points="1430.0,899.0 1444.0,885.0" fill="none" stroke="#16705A" stroke-width="1.6"/>
+<rect x="1100.0" y="899.0" width="330.0" height="165.0" rx="0" ry="0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<text x="1112.0" y="921.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A">«executionEnvironment»</text>
+<text x="1112.0" y="942.0" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="start" fill="#0F3D31" font-weight="bold">Pod: scoring-service</text>
+<rect x="1114.0" y="957.0" width="302.0" height="42.0" rx="0" ry="0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.3"/>
+<text x="1124.0" y="972.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" fill="#55657A">«artifact»</text>
+<text x="1124.0" y="990.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" fill="#1A1A1A" font-weight="bold">gymarena-scoring-service:1.0.0</text>
+<polygon points="1392.0,964.0 1401.0,964.0 1406.0,969.0 1406.0,982.0 1392.0,982.0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.0"/>
+<polyline points="1401.0,964.0 1401.0,969.0 1406.0,969.0" fill="none" stroke="#4A4A4A" stroke-width="1.0"/>
+<polygon points="1298.0,1009.0 1388.0,1009.0 1399.0,1020.0 1399.0,1040.0 1298.0,1040.0" fill="#FFF8DC" stroke="#C9A227" stroke-width="1.3"/>
+<polyline points="1388.0,1009.0 1388.0,1020.0 1399.0,1020.0" fill="none" stroke="#C9A227" stroke-width="1.3"/>
+<text x="1309.0" y="1028.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#3A3220">{replicas = 1}</text>
+<line x1="925.0" y1="280.0" x2="925.0" y2="1060.0" stroke="#1E1E1E" stroke-width="2.2"/>
+<line x1="750.0" y1="354.0" x2="925.0" y2="354.0" stroke="#1E1E1E" stroke-width="1.5"/>
+<line x1="750.0" y1="549.0" x2="925.0" y2="549.0" stroke="#1E1E1E" stroke-width="1.5"/>
+<line x1="750.0" y1="744.0" x2="925.0" y2="744.0" stroke="#1E1E1E" stroke-width="1.5"/>
+<line x1="750.0" y1="939.0" x2="925.0" y2="939.0" stroke="#1E1E1E" stroke-width="1.5"/>
+<line x1="925.0" y1="354.0" x2="1100.0" y2="354.0" stroke="#1E1E1E" stroke-width="1.5"/>
+<line x1="925.0" y1="549.0" x2="1100.0" y2="549.0" stroke="#1E1E1E" stroke-width="1.5"/>
+<line x1="925.0" y1="744.0" x2="1100.0" y2="744.0" stroke="#1E1E1E" stroke-width="1.5"/>
+<line x1="925.0" y1="939.0" x2="1100.0" y2="939.0" stroke="#1E1E1E" stroke-width="1.5"/>
+<rect x="805.5" y="1073.0" width="239.0" height="18.0" rx="0" ry="0" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0"/>
+<text x="925.0" y="1085.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" fill="#1E1E1E">«HTTP/REST»  ClusterIP Service :8000</text>
+<polygon points="640.0,1139.0 654.0,1125.0 1214.0,1125.0 1214.0,1325.0 1200.0,1339.0 1200.0,1139.0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<polyline points="1200.0,1139.0 1214.0,1125.0" fill="none" stroke="#16705A" stroke-width="1.6"/>
+<rect x="640.0" y="1139.0" width="560.0" height="200.0" rx="0" ry="0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<text x="652.0" y="1161.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A">«executionEnvironment»</text>
+<text x="652.0" y="1182.0" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="start" fill="#0F3D31" font-weight="bold">Pod: postgres-0 (StatefulSet postgres)</text>
+<rect x="655.0" y="1195.0" width="250.0" height="42.0" rx="0" ry="0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.3"/>
+<text x="665.0" y="1210.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" fill="#55657A">«artifact»</text>
+<text x="665.0" y="1228.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" fill="#1A1A1A" font-weight="bold">postgres:16-bookworm</text>
+<polygon points="881.0,1202.0 890.0,1202.0 895.0,1207.0 895.0,1220.0 881.0,1220.0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.0"/>
+<polyline points="890.0,1202.0 890.0,1207.0 895.0,1207.0" fill="none" stroke="#4A4A4A" stroke-width="1.0"/>
+<rect x="920.0" y="1195.0" width="265.0" height="42.0" rx="0" ry="0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.3"/>
+<text x="930.0" y="1210.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" fill="#55657A">«artifact»</text>
+<text x="930.0" y="1228.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" fill="#1A1A1A" font-weight="bold">PVC data-postgres-0 (1Gi)</text>
+<polygon points="1161.0,1202.0 1170.0,1202.0 1175.0,1207.0 1175.0,1220.0 1161.0,1220.0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.0"/>
+<polyline points="1170.0,1202.0 1170.0,1207.0 1175.0,1207.0" fill="none" stroke="#4A4A4A" stroke-width="1.0"/>
+<polygon points="655.0,1255.0 969.0,1255.0 980.0,1266.0 980.0,1286.0 655.0,1286.0" fill="#FFF8DC" stroke="#C9A227" stroke-width="1.3"/>
+<polyline points="969.0,1255.0 969.0,1266.0 980.0,1266.0" fill="none" stroke="#C9A227" stroke-width="1.3"/>
+<text x="666.0" y="1274.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#3A3220">8 databases: gymarena_tracking ... gymarena_scoring</text>
+<line x1="395.0" y1="424.0" x2="420.0" y2="424.0" stroke="#1E1E1E" stroke-width="1.3" stroke-dasharray="2,0"/>
+<line x1="395.0" y1="619.0" x2="420.0" y2="619.0" stroke="#1E1E1E" stroke-width="1.3" stroke-dasharray="2,0"/>
+<line x1="395.0" y1="814.0" x2="420.0" y2="814.0" stroke="#1E1E1E" stroke-width="1.3" stroke-dasharray="2,0"/>
+<line x1="395.0" y1="1009.0" x2="420.0" y2="1009.0" stroke="#1E1E1E" stroke-width="1.3" stroke-dasharray="2,0"/>
+<polyline points="395.0,424.0 395.0,1225.0 640.0,1225.0" fill="none" stroke="#1E1E1E" stroke-width="1.5"/>
+<line x1="1430.0" y1="424.0" x2="1465.0" y2="424.0" stroke="#1E1E1E" stroke-width="1.3"/>
+<line x1="1430.0" y1="619.0" x2="1465.0" y2="619.0" stroke="#1E1E1E" stroke-width="1.3"/>
+<line x1="1430.0" y1="814.0" x2="1465.0" y2="814.0" stroke="#1E1E1E" stroke-width="1.3"/>
+<line x1="1430.0" y1="1009.0" x2="1465.0" y2="1009.0" stroke="#1E1E1E" stroke-width="1.3"/>
+<polyline points="1465.0,424.0 1465.0,1225.0 1200.0,1225.0" fill="none" stroke="#1E1E1E" stroke-width="1.5"/>
+<rect x="441.5" y="1206.0" width="157.0" height="18.0" rx="0" ry="0" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0"/>
+<text x="520.0" y="1218.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" fill="#1E1E1E">«TCP/PostgreSQL» :5432</text>
+<rect x="1256.5" y="1206.0" width="157.0" height="18.0" rx="0" ry="0" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0"/>
+<text x="1335.0" y="1218.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" fill="#1E1E1E">«TCP/PostgreSQL» :5432</text>
+<rect x="400.0" y="1380.0" width="250.0" height="42.0" rx="0" ry="0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.3"/>
+<text x="410.0" y="1395.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" fill="#55657A">«artifact»</text>
+<text x="410.0" y="1413.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" fill="#1A1A1A" font-weight="bold">ConfigMap gymarena-config</text>
+<polygon points="626.0,1387.0 635.0,1387.0 640.0,1392.0 640.0,1405.0 626.0,1405.0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.0"/>
+<polyline points="635.0,1387.0 635.0,1392.0 640.0,1392.0" fill="none" stroke="#4A4A4A" stroke-width="1.0"/>
+<rect x="665.0" y="1380.0" width="290.0" height="42.0" rx="0" ry="0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.3"/>
+<text x="675.0" y="1395.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" fill="#55657A">«artifact»</text>
+<text x="675.0" y="1413.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" fill="#1A1A1A" font-weight="bold">Secret gymarena-db-credentials</text>
+<polygon points="931.0,1387.0 940.0,1387.0 945.0,1392.0 945.0,1405.0 931.0,1405.0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.0"/>
+<polyline points="940.0,1387.0 940.0,1392.0 945.0,1392.0" fill="none" stroke="#4A4A4A" stroke-width="1.0"/>
+<rect x="970.0" y="1380.0" width="400.0" height="42.0" rx="0" ry="0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.3"/>
+<text x="980.0" y="1395.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" fill="#55657A">«artifact»</text>
+<text x="980.0" y="1413.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" fill="#1A1A1A" font-weight="bold">ConfigMaps postgres-init, gymarena-schemas</text>
+<polygon points="1346.0,1387.0 1355.0,1387.0 1360.0,1392.0 1360.0,1405.0 1346.0,1405.0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.0"/>
+<polyline points="1355.0,1387.0 1355.0,1392.0 1360.0,1392.0" fill="none" stroke="#4A4A4A" stroke-width="1.0"/>
+<polygon points="400.0,1440.0 753.0,1440.0 764.0,1451.0 764.0,1488.0 400.0,1488.0" fill="#FFF8DC" stroke="#C9A227" stroke-width="1.3"/>
+<polyline points="753.0,1440.0 753.0,1451.0 764.0,1451.0" fill="none" stroke="#C9A227" stroke-width="1.3"/>
+<text x="411.0" y="1459.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#3A3220">Deployments: RollingUpdate maxSurge 1, maxUnavailable 0;</text>
+<text x="411.0" y="1476.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#3A3220">probes /health/ready (readiness), /health/live (liveness)</text>
+<polygon points="1560.0,314.0 1574.0,300.0 1874.0,300.0 1874.0,465.0 1860.0,479.0 1860.0,314.0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<polyline points="1860.0,314.0 1874.0,300.0" fill="none" stroke="#16705A" stroke-width="1.6"/>
+<rect x="1560.0" y="314.0" width="300.0" height="165.0" rx="0" ry="0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<text x="1572.0" y="336.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A">«executionEnvironment»</text>
+<text x="1572.0" y="357.0" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="start" fill="#0F3D31" font-weight="bold">Pod: prometheus</text>
+<rect x="1574.0" y="372.0" width="272.0" height="42.0" rx="0" ry="0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.3"/>
+<text x="1584.0" y="387.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" fill="#55657A">«artifact»</text>
+<text x="1584.0" y="405.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" fill="#1A1A1A" font-weight="bold">prometheus:v3.5.0</text>
+<polygon points="1822.0,379.0 1831.0,379.0 1836.0,384.0 1836.0,397.0 1822.0,397.0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.0"/>
+<polyline points="1831.0,379.0 1831.0,384.0 1836.0,384.0" fill="none" stroke="#4A4A4A" stroke-width="1.0"/>
+<polygon points="1574.0,425.0 1683.0,425.0 1694.0,436.0 1694.0,456.0 1574.0,456.0" fill="#FFF8DC" stroke="#C9A227" stroke-width="1.3"/>
+<polyline points="1683.0,425.0 1683.0,436.0 1694.0,436.0" fill="none" stroke="#C9A227" stroke-width="1.3"/>
+<text x="1585.0" y="444.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#3A3220">NodePort 30090</text>
+<polygon points="1560.0,634.0 1574.0,620.0 1874.0,620.0 1874.0,785.0 1860.0,799.0 1860.0,634.0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<polyline points="1860.0,634.0 1874.0,620.0" fill="none" stroke="#16705A" stroke-width="1.6"/>
+<rect x="1560.0" y="634.0" width="300.0" height="165.0" rx="0" ry="0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<text x="1572.0" y="656.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A">«executionEnvironment»</text>
+<text x="1572.0" y="677.0" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="start" fill="#0F3D31" font-weight="bold">Pod: alertmanager</text>
+<rect x="1574.0" y="692.0" width="272.0" height="42.0" rx="0" ry="0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.3"/>
+<text x="1584.0" y="707.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" fill="#55657A">«artifact»</text>
+<text x="1584.0" y="725.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" fill="#1A1A1A" font-weight="bold">alertmanager:v0.28.1</text>
+<polygon points="1822.0,699.0 1831.0,699.0 1836.0,704.0 1836.0,717.0 1822.0,717.0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.0"/>
+<polyline points="1831.0,699.0 1831.0,704.0 1836.0,704.0" fill="none" stroke="#4A4A4A" stroke-width="1.0"/>
+<polygon points="1574.0,745.0 1683.0,745.0 1694.0,756.0 1694.0,776.0 1574.0,776.0" fill="#FFF8DC" stroke="#C9A227" stroke-width="1.3"/>
+<polyline points="1683.0,745.0 1683.0,756.0 1694.0,756.0" fill="none" stroke="#C9A227" stroke-width="1.3"/>
+<text x="1585.0" y="764.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#3A3220">NodePort 30093</text>
+<polygon points="1560.0,954.0 1574.0,940.0 1874.0,940.0 1874.0,1105.0 1860.0,1119.0 1860.0,954.0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<polyline points="1860.0,954.0 1874.0,940.0" fill="none" stroke="#16705A" stroke-width="1.6"/>
+<rect x="1560.0" y="954.0" width="300.0" height="165.0" rx="0" ry="0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<text x="1572.0" y="976.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A">«executionEnvironment»</text>
+<text x="1572.0" y="997.0" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="start" fill="#0F3D31" font-weight="bold">Pod: grafana</text>
+<rect x="1574.0" y="1012.0" width="272.0" height="42.0" rx="0" ry="0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.3"/>
+<text x="1584.0" y="1027.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" fill="#55657A">«artifact»</text>
+<text x="1584.0" y="1045.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" fill="#1A1A1A" font-weight="bold">grafana:12.1.1</text>
+<polygon points="1822.0,1019.0 1831.0,1019.0 1836.0,1024.0 1836.0,1037.0 1822.0,1037.0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.0"/>
+<polyline points="1831.0,1019.0 1831.0,1024.0 1836.0,1024.0" fill="none" stroke="#4A4A4A" stroke-width="1.0"/>
+<polygon points="1574.0,1065.0 1683.0,1065.0 1694.0,1076.0 1694.0,1096.0 1574.0,1096.0" fill="#FFF8DC" stroke="#C9A227" stroke-width="1.3"/>
+<polyline points="1683.0,1065.0 1683.0,1076.0 1694.0,1076.0" fill="none" stroke="#C9A227" stroke-width="1.3"/>
+<text x="1585.0" y="1084.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#3A3220">NodePort 30300</text>
+<polyline points="1560.0,345.0 1505.0,345.0 1505.0,268.0 925.0,268.0 925.0,280.0" fill="none" stroke="#1E1E1E" stroke-width="1.5"/>
+<rect x="1147.0" y="260.0" width="136.0" height="18.0" rx="0" ry="0" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0"/>
+<text x="1215.0" y="272.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" fill="#1E1E1E">«HTTP GET /metrics»</text>
+<polyline points="1710.0,479.0 1710.0,634.0" fill="none" stroke="#1E1E1E" stroke-width="1.5"/>
+<rect x="1665.0" y="560.0" width="90.0" height="18.0" rx="0" ry="0" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0"/>
+<text x="1710.0" y="572.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" fill="#1E1E1E">«HTTP alerts»</text>
+<polyline points="1874.0,1000.0 1895.0,1000.0 1895.0,400.0 1874.0,400.0" fill="none" stroke="#1E1E1E" stroke-width="1.5"/>
+<rect x="1842.0" y="848.0" width="106.0" height="18.0" rx="0" ry="0" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0"/>
+<text x="1895.0" y="860.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" fill="#1E1E1E">«HTTP PromQL»</text>
+<polygon points="1985.0,1014.0 1999.0,1000.0 2244.0,1000.0 2244.0,1230.0 2230.0,1244.0 2230.0,1014.0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<polyline points="2230.0,1014.0 2244.0,1000.0" fill="none" stroke="#16705A" stroke-width="1.6"/>
+<rect x="1985.0" y="1014.0" width="245.0" height="230.0" rx="0" ry="0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<text x="1997.0" y="1036.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A">«executionEnvironment»</text>
+<text x="1997.0" y="1057.0" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="start" fill="#0F3D31" font-weight="bold">Web Browser</text>
+<rect x="1997.0" y="1075.0" width="220.0" height="42.0" rx="0" ry="0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.3"/>
+<text x="2007.0" y="1090.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" fill="#55657A">«dashboard»</text>
+<text x="2007.0" y="1108.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" fill="#1A1A1A" font-weight="bold">GymArena Services</text>
+<polygon points="2193.0,1082.0 2202.0,1082.0 2207.0,1087.0 2207.0,1100.0 2193.0,1100.0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.0"/>
+<polyline points="2202.0,1082.0 2202.0,1087.0 2207.0,1087.0" fill="none" stroke="#4A4A4A" stroke-width="1.0"/>
+<rect x="1997.0" y="1130.0" width="220.0" height="42.0" rx="0" ry="0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.3"/>
+<text x="2007.0" y="1145.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" fill="#55657A">«page»</text>
+<text x="2007.0" y="1163.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" fill="#1A1A1A" font-weight="bold">Prometheus alerts</text>
+<polygon points="2193.0,1137.0 2202.0,1137.0 2207.0,1142.0 2207.0,1155.0 2193.0,1155.0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.0"/>
+<polyline points="2202.0,1137.0 2202.0,1142.0 2207.0,1142.0" fill="none" stroke="#4A4A4A" stroke-width="1.0"/>
+<polyline points="1710.0,1133.0 1710.0,1290.0 2107.5,1290.0 2107.5,1258.0" fill="none" stroke="#1E1E1E" stroke-width="1.5"/>
+<rect x="1901.5" y="1278.0" width="97.0" height="18.0" rx="0" ry="0" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0"/>
+<text x="1950.0" y="1290.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" fill="#1E1E1E">«HTTP :30300»</text>
+<polygon points="20.0,374.0 34.0,360.0 264.0,360.0 264.0,480.0 250.0,494.0 250.0,374.0" fill="#F2F0EA" stroke="#6B6658" stroke-width="1.6"/>
+<polyline points="250.0,374.0 264.0,360.0" fill="none" stroke="#6B6658" stroke-width="1.6"/>
+<rect x="20.0" y="374.0" width="230.0" height="120.0" rx="0" ry="0" fill="#F2F0EA" stroke="#6B6658" stroke-width="1.6"/>
+<text x="32.0" y="396.0" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="start" fill="#2E2B24" font-weight="bold">Camera</text>
+<text x="32.0" y="415.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A" font-style="italic">(external system)</text>
+<polygon points="20.0,734.0 34.0,720.0 264.0,720.0 264.0,830.0 250.0,844.0 250.0,734.0" fill="#F2F0EA" stroke="#6B6658" stroke-width="1.6"/>
+<polyline points="250.0,734.0 264.0,720.0" fill="none" stroke="#6B6658" stroke-width="1.6"/>
+<rect x="20.0" y="734.0" width="230.0" height="110.0" rx="0" ry="0" fill="#F2F0EA" stroke="#6B6658" stroke-width="1.6"/>
+<text x="32.0" y="756.0" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="start" fill="#2E2B24" font-weight="bold">Electronic scale</text>
+<text x="32.0" y="775.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A" font-style="italic">(external system)</text>
+<polygon points="20.0,934.0 34.0,920.0 264.0,920.0 264.0,1030.0 250.0,1044.0 250.0,934.0" fill="#F2F0EA" stroke="#6B6658" stroke-width="1.6"/>
+<polyline points="250.0,934.0 264.0,920.0" fill="none" stroke="#6B6658" stroke-width="1.6"/>
+<rect x="20.0" y="934.0" width="230.0" height="110.0" rx="0" ry="0" fill="#F2F0EA" stroke="#6B6658" stroke-width="1.6"/>
+<text x="32.0" y="956.0" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="start" fill="#2E2B24" font-weight="bold">WhatsApp provider</text>
+<text x="32.0" y="975.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A" font-style="italic">(external system)</text>
+<polyline points="250.0,410.0 420.0,410.0" fill="none" stroke="#1E1E1E" stroke-width="1.5"/>
+<rect x="274.5" y="392.0" width="51.0" height="18.0" rx="0" ry="0" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0"/>
+<text x="300.0" y="404.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" fill="#1E1E1E">«video»</text>
+<polyline points="250.0,455.0 330.0,455.0 330.0,575.0 420.0,575.0" fill="none" stroke="#1E1E1E" stroke-width="1.5"/>
+<rect x="274.5" y="508.0" width="51.0" height="18.0" rx="0" ry="0" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0"/>
+<text x="300.0" y="520.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" fill="#1E1E1E">«video»</text>
+<polyline points="250.0,775.0 420.0,775.0" fill="none" stroke="#1E1E1E" stroke-width="1.5"/>
+<rect x="264.0" y="757.0" width="82.0" height="18.0" rx="0" ry="0" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0"/>
+<text x="305.0" y="769.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" fill="#1E1E1E">«USB serial»</text>
+<polyline points="250.0,975.0 420.0,975.0" fill="none" stroke="#1E1E1E" stroke-width="1.5"/>
+<rect x="273.5" y="957.0" width="63.0" height="18.0" rx="0" ry="0" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0"/>
+<text x="305.0" y="969.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" fill="#1E1E1E">«HTTPS»</text>
+<polygon points="2330.0,54.0 2344.0,40.0 2744.0,40.0 2744.0,210.0 2730.0,224.0 2730.0,54.0" fill="#F2F0EA" stroke="#6B6658" stroke-width="1.6"/>
+<polyline points="2730.0,54.0 2744.0,40.0" fill="none" stroke="#6B6658" stroke-width="1.6"/>
+<rect x="2330.0" y="54.0" width="400.0" height="170.0" rx="0" ry="0" fill="#F2F0EA" stroke="#6B6658" stroke-width="1.6"/>
+<text x="2342.0" y="76.0" font-family="Arial, Helvetica, sans-serif" font-size="16" text-anchor="start" fill="#2E2B24" font-weight="bold">GitHub</text>
+<text x="2342.0" y="95.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A" font-style="italic">Actions: foundation CI, deploy-ec2</text>
+<text x="2342.0" y="111.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A" font-style="italic">GHCR: ghcr.io/mahmud-8/gymarena-*</text>
+<text x="2342.0" y="127.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A" font-style="italic">(external system)</text>
+<polygon points="2330.0,434.0 2344.0,420.0 2744.0,420.0 2744.0,980.0 2730.0,994.0 2730.0,434.0" fill="#EEEDFB" stroke="#5546C8" stroke-width="1.6"/>
+<polyline points="2730.0,434.0 2744.0,420.0" fill="none" stroke="#5546C8" stroke-width="1.6"/>
+<rect x="2330.0" y="434.0" width="400.0" height="560.0" rx="0" ry="0" fill="#EEEDFB" stroke="#5546C8" stroke-width="1.6"/>
+<text x="2342.0" y="456.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A">«device»</text>
+<text x="2342.0" y="477.0" font-family="Arial, Helvetica, sans-serif" font-size="17" text-anchor="start" fill="#25205E" font-weight="bold">AWS EC2 Server</text>
+<text x="2342.0" y="496.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A" font-style="italic">Ubuntu 24.04</text>
+<polygon points="2350.0,544.0 2364.0,530.0 2714.0,530.0 2714.0,960.0 2700.0,974.0 2700.0,544.0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<polyline points="2700.0,544.0 2714.0,530.0" fill="none" stroke="#16705A" stroke-width="1.6"/>
+<rect x="2350.0" y="544.0" width="350.0" height="430.0" rx="0" ry="0" fill="#E3F4EE" stroke="#16705A" stroke-width="1.6"/>
+<text x="2362.0" y="566.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#55657A">«executionEnvironment»</text>
+<text x="2362.0" y="587.0" font-family="Arial, Helvetica, sans-serif" font-size="15" text-anchor="start" fill="#0F3D31" font-weight="bold">Docker Engine + Compose</text>
+<rect x="2364.0" y="610.0" width="322.0" height="42.0" rx="0" ry="0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.3"/>
+<text x="2374.0" y="625.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" fill="#55657A">«artifact»</text>
+<text x="2374.0" y="643.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" fill="#1A1A1A" font-weight="bold">compose.yaml + compose.ec2.yaml</text>
+<polygon points="2662.0,617.0 2671.0,617.0 2676.0,622.0 2676.0,635.0 2662.0,635.0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.0"/>
+<polyline points="2671.0,617.0 2671.0,622.0 2676.0,622.0" fill="none" stroke="#4A4A4A" stroke-width="1.0"/>
+<rect x="2364.0" y="665.0" width="322.0" height="42.0" rx="0" ry="0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.3"/>
+<text x="2374.0" y="680.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" fill="#55657A">«artifact»</text>
+<text x="2374.0" y="698.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" fill="#1A1A1A" font-weight="bold">gymarena-&lt;service&gt;:sha-&lt;commit&gt;</text>
+<polygon points="2662.0,672.0 2671.0,672.0 2676.0,677.0 2676.0,690.0 2662.0,690.0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.0"/>
+<polyline points="2671.0,672.0 2671.0,677.0 2676.0,677.0" fill="none" stroke="#4A4A4A" stroke-width="1.0"/>
+<rect x="2364.0" y="720.0" width="322.0" height="42.0" rx="0" ry="0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.3"/>
+<text x="2374.0" y="735.0" font-family="Arial, Helvetica, sans-serif" font-size="11" text-anchor="start" fill="#55657A">«artifact»</text>
+<text x="2374.0" y="753.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" fill="#1A1A1A" font-weight="bold">postgres:16-bookworm</text>
+<polygon points="2662.0,727.0 2671.0,727.0 2676.0,732.0 2676.0,745.0 2662.0,745.0" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.0"/>
+<polyline points="2671.0,727.0 2671.0,732.0 2676.0,732.0" fill="none" stroke="#4A4A4A" stroke-width="1.0"/>
+<polygon points="2364.0,780.0 2572.0,780.0 2583.0,791.0 2583.0,845.0 2364.0,845.0" fill="#FFF8DC" stroke="#C9A227" stroke-width="1.3"/>
+<polyline points="2572.0,780.0 2572.0,791.0 2583.0,791.0" fill="none" stroke="#C9A227" stroke-width="1.3"/>
+<text x="2375.0" y="799.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#3A3220">8 service containers + 8 databases</text>
+<text x="2375.0" y="816.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#3A3220">ports 8101-8108</text>
+<text x="2375.0" y="833.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#3A3220">{environment = production}</text>
+<polyline points="2440.0,238.0 2440.0,434.0" fill="none" stroke="#1E1E1E" stroke-width="1.5"/>
+<rect x="2401.0" y="318.0" width="78.0" height="18.0" rx="0" ry="0" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0"/>
+<text x="2440.0" y="330.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" fill="#1E1E1E">«SSH/SCP»</text>
+<polyline points="2640.0,238.0 2640.0,434.0" fill="none" stroke="#1E1E1E" stroke-width="1.5"/>
+<rect x="2596.5" y="318.0" width="87.0" height="18.0" rx="0" ry="0" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0"/>
+<text x="2640.0" y="330.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" fill="#1E1E1E">«HTTPS pull»</text>
+<polygon points="2330.0,1040.0 2513.0,1040.0 2524.0,1051.0 2524.0,1105.0 2330.0,1105.0" fill="#FFF8DC" stroke="#C9A227" stroke-width="1.3"/>
+<polyline points="2513.0,1040.0 2513.0,1051.0 2524.0,1051.0" fill="none" stroke="#C9A227" stroke-width="1.3"/>
+<text x="2341.0" y="1059.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#3A3220">Deploy runs after CI on main</text>
+<text x="2341.0" y="1076.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#3A3220">and waits for manual approval</text>
+<text x="2341.0" y="1093.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" fill="#3A3220">of environment production</text>
+<text x="1140.0" y="214.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#55657A">images: ghcr.io/mahmud-8/gymarena-&lt;service&gt;:1.0.0 (loaded with minikube image load)</text>
+</svg>

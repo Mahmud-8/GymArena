@@ -1,0 +1,32 @@
+# Override for the AWS EC2 host (PM3). Used together with the root compose.yaml:
+#   IMAGE_TAG=sha-<commit> docker compose -f compose.yaml -f compose.ec2.yaml up -d --wait
+# The EC2 host never builds: it pulls the exact images that CI tested and published to GHCR.
+x-ghcr: &ghcr
+  build: !reset null
+  pull_policy: always
+
+services:
+  exercise-tracking-service:
+    <<: *ghcr
+    image: ghcr.io/mahmud-8/gymarena-exercise-tracking-service:${IMAGE_TAG:?set IMAGE_TAG}
+  membership-service:
+    <<: *ghcr
+    image: ghcr.io/mahmud-8/gymarena-membership-service:${IMAGE_TAG:?set IMAGE_TAG}
+  session-service:
+    <<: *ghcr
+    image: ghcr.io/mahmud-8/gymarena-session-service:${IMAGE_TAG:?set IMAGE_TAG}
+  notification-service:
+    <<: *ghcr
+    image: ghcr.io/mahmud-8/gymarena-notification-service:${IMAGE_TAG:?set IMAGE_TAG}
+  member-service:
+    <<: *ghcr
+    image: ghcr.io/mahmud-8/gymarena-member-service:${IMAGE_TAG:?set IMAGE_TAG}
+  recognition-service:
+    <<: *ghcr
+    image: ghcr.io/mahmud-8/gymarena-recognition-service:${IMAGE_TAG:?set IMAGE_TAG}
+  challenge-service:
+    <<: *ghcr
+    image: ghcr.io/mahmud-8/gymarena-challenge-service:${IMAGE_TAG:?set IMAGE_TAG}
+  scoring-service:
+    <<: *ghcr
+    image: ghcr.io/mahmud-8/gymarena-scoring-service:${IMAGE_TAG:?set IMAGE_TAG}
