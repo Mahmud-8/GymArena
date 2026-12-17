@@ -37,6 +37,10 @@ _SESSION_KEY_FILE.write_text("11" * 32 + "\n", encoding="ascii")
 _STAFF_KEY_FILE.write_text("22" * 32 + "\n", encoding="ascii")
 os.environ.setdefault("MEMBER_SESSION_KEY_FILE", str(_SESSION_KEY_FILE))
 os.environ.setdefault("MEMBER_STAFF_KEY_FILE", str(_STAFF_KEY_FILE))
+# recognition-service encrypts stored face references with a local key (32-byte hex).
+_REFERENCE_KEY_FILE = Path(tempfile.gettempdir()) / "gymarena-test-recognition-reference-key"
+_REFERENCE_KEY_FILE.write_text("33" * 32 + "\n", encoding="ascii")
+os.environ.setdefault("RECOGNITION_REFERENCE_KEY_FILE", str(_REFERENCE_KEY_FILE))
 os.environ.setdefault("GYMARENA_WEB_ROOT", str(ROOT / "apps/web/dist-not-built"))
 
 # Make the shared runtime importable exactly as the Docker image does.

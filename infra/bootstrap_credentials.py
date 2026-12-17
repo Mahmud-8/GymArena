@@ -10,7 +10,7 @@ CREDENTIALS = ("admin", "tracking", "membership", "session", "notification", "me
 
 def initialize(root=Path("/credentials")):
     targets = [(service, "password") for service in CREDENTIALS]
-    targets.extend([("member", "session_key"), ("member", "staff_key")])
+    targets.extend([("member", "session_key"), ("member", "staff_key"), ("recognition", "reference_key")])
     for service, filename in targets:
         directory = root / service
         directory.mkdir(parents=True, exist_ok=True)
