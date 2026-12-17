@@ -137,3 +137,43 @@ class OutcomeConflict(Exception):
 
 class UnknownSession(Exception):
     """No outcome has been scored for this session."""
+
+
+# --- US-32: comparable rankings, the shared board and the manager overview --------------------
+
+@dataclass(frozen=True)
+class Total:
+    member_id: UUID
+    display_name: str
+    points: int
+
+
+@dataclass(frozen=True)
+class Standing:
+    position: int
+    member_id: UUID
+    display_name: str
+    points: int
+
+
+@dataclass(frozen=True)
+class Participation:
+    member_id: UUID
+    display_name: str
+    approved_attempts: int
+    points: int
+
+
+class NotAuthorized(Exception):
+    """AC-32.3: the participation overview needs authorized manager access."""
+
+
+def rank(totals: list[Total]) -> list[Standing]:
+    """Published ranking rule (ComparableRanking in domain-java): points high to low; equal points
+    share a position (1, 1, 3); the member ID only keeps the display order stable."""
+    ordered = sorted(totals, key=lambda t: (-t.points, str(t.member_id)))
+    standings: list[Standing] = []
+    for i, t in enumerate(ordered):
+        tied = i > 0 and ordered[i - 1].points == t.points
+        standings.append(Standing(standings[-1].position if tied else i + 1, t.member_id, t.display_name, t.points))
+    return standings
