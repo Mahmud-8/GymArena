@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GymArena notification console</title>
+<style>
+  :root { --ink:#14213d; --muted:#5b6474; --line:#d9dee7; --accent:#0f766e; --warn:#b45309; --bad:#b91c1c; --bg:#f6f7fb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.45 system-ui, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:18px 28px; background:#fff; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:end; flex-wrap:wrap; }
+  h1 { font-size:22px; margin:0 auto 0 0; } h2 { font-size:18px; margin:0 0 10px; }
+  .meta { color:var(--muted); font-size:14px; }
+  main { padding:22px 28px; display:grid; gap:20px; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); }
+  section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px 20px; }
+  label { font-size:13px; color:var(--muted); display:block; }
+  input { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:8px; width:340px; }
+  button { font:inherit; font-size:14px; padding:8px 12px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; margin:4px 4px 0 0; }
+  button.secondary { background:#fff; color:var(--accent); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .PENDING { color:var(--warn); font-weight:600; } .CANCELLED { color:var(--muted); text-decoration:line-through; }
+  .ACCEPTED { color:var(--accent); font-weight:600; } .FAILED { color:var(--bad); font-weight:600; }
+  .note { padding:10px 12px; border-radius:8px; background:#eef6f5; margin-top:10px; min-height:44px; }
+  #log { grid-column:1/-1; } #log ol { margin:0; padding-left:20px; font:13px/1.6 ui-monospace, Consolas, monospace; }
+</style>
+</head>
+<body>
+<header>
+  <h1>GymArena notification console <span class="meta">Notification Management</span></h1>
+  <div><label for="member">Member ID (recorded on the membership desk)</label><input id="member"></div>
+  <button id="load" class="secondary">Load</button>
+</header>
+<main>
+  <section>
+    <h2>Renewal reminders</h2>
+    <button id="schedule">Schedule reminders</button>
+    <button id="sync">Read renewal feed</button>
+    <div style="margin-top:8px"><label for="asof">Run the reminder worker as of</label>
+      <input id="asof" type="datetime-local" style="width:240px"><button id="run">Run worker</button></div>
+    <table><thead><tr><th>Expiry</th><th>Offset</th><th>Due (UTC)</th><th>Status</th></tr></thead><tbody id="jobs"></tbody></table>
+  </section>
+  <section>
+    <h2>Follow-up</h2>
+    <button id="status" class="secondary">Check approved activity</button>
+    <button id="summary">Send summary</button>
+    <button id="invite">Send invitation</button>
+    <div class="note" id="note">-</div>
+    <h2 style="margin-top:16px">Message history</h2>
+    <table><thead><tr><th>Kind</th><th>Status</th><th>Message</th></tr></thead><tbody id="messages"></tbody></table>
+  </section>
+  <section id="log"><h2>Console log</h2><ol reversed></ol></section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const member = () => $('member').value.trim();
+const log = (t) => { const li = document.createElement('li'); li.textContent = new Date().toLocaleTimeString() + '  ' + t; $('log').querySelector('ol').prepend(li); };
+async function api(path, body) {
+  const r = await fetch('/api/notifications' + path, { method: body ? 'POST' : 'GET',
+    headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.detail || r.statusText);
+  return data;
+}
+const cell = (text, cls) => { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; return td; };
+function rows(id, items, cells) {
+  const body = $(id); body.replaceChildren();
+  for (const item of items) { const tr = document.createElement('tr'); tr.append(...cells(item)); body.append(tr); }
+}
+async function refresh() {
+  if (!member()) return;
+  rows('jobs', await api(`/reminders/${member()}`), (j) => [cell(j.expected_expiry), cell(j.offset_days + ' days'),
+    cell(j.due_at.slice(0, 16).replace('T', ' ')), cell(j.status, j.status)]);
+  rows('messages', await api(`/members/${member()}/messages`), (m) => [cell(m.kind), cell(m.status, m.status), cell(m.body)]);
+}
+const act = (fn) => async () => { try { await fn(); await refresh(); } catch (e) { log('Error: ' + e.message); } };
+$('load').onclick = act(async () => log('Loaded member ' + member().slice(0, 8)));
+$('schedule').onclick = act(async () => { const jobs = await api(`/reminders/${member()}`, {}); log(`Reminders scheduled: ${jobs.length} jobs`); });
+$('sync').onclick = act(async () => { const s = await api('/renewal-feed/sync', {});
+  log(`Renewal feed: ${s.processed} processed, ${s.ignored} ignored, ${s.cancelled} reminders cancelled, ${s.scheduled} scheduled (cursor ${s.cursor})`); });
+$('run').onclick = act(async () => {
+  const value = $('asof').value; const r = await api('/reminder-runs', { as_of: value ? new Date(value).toISOString() : null });
+  log(`Worker: ${r.sent.length} sent, ${r.suppressed.length} suppressed (expiry changed), ${r.failed.length} failed, ${r.deferred.length} deferred`); });
+$('status').onclick = act(async () => { const s = await api(`/members/${member()}/follow-up-status`);
+  $('note').textContent = s.summary ? `${s.summary.approved_sessions} approved sessions, ${s.summary.wins} wins, ${s.summary.total_points} points` : s.detail; });
+const send = (kind) => act(async () => { const r = await api(`/members/${member()}/follow-ups`, { kind });
+  $('note').textContent = r.message ? `${r.status}: ${r.message.body}` : r.detail; log(`Follow-up ${kind}: ${r.status}`); });
+$('summary').onclick = send('SUMMARY');
+$('invite').onclick = send('INVITATION');
+</script>
+</body>
+</html>
