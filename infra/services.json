@@ -12,13 +12,17 @@
     "tables": [
       "exercise_configs",
       "phase_rules",
-      "tracking_diagnostics"
+      "tracking_diagnostics",
+      "tracking_streams",
+      "accepted_repetitions"
     ],
     "views": [],
     "dependencies": {},
     "external_interfaces": [
       "ICameraFeed"
-    ]
+    ],
+    "implemented_operations": ["assign", "submit_frame", "pause", "resume", "session"],
+    "implemented_http_paths": ["/api/tracking/sessions/{session_id}/participants", "/api/tracking/sessions/{session_id}/participants/{position}/frames", "/api/tracking/sessions/{session_id}/pause", "/api/tracking/sessions/{session_id}/resume", "/api/tracking/sessions/{session_id}"]
   },
   {
     "id": "membership",

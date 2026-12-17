@@ -39,6 +39,8 @@ jobs:
         run: python tests/smoke_foundation.py --exercise-recovery --report ci-evidence/smoke.json
       - name: Verify member registration correction and transaction safety
         run: python tests/smoke_members.py --report ci-evidence/members.json
+      - name: Verify exercise counting, cues and pause recovery
+        run: python tests/smoke_tracking.py --report ci-evidence/tracking.json
       - name: Verify membership renewals and the renewal feed
         run: python tests/smoke_membership.py --report ci-evidence/membership.json
       - name: Verify obsolete reminders and approved-activity follow-up
