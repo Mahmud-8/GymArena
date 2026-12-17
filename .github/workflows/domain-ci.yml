@@ -64,7 +64,7 @@ jobs:
       - name: SonarQube analysis and quality gate
         if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
         run: >-
-          mvn -B -ntp sonar:sonar
+          mvn -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
           -Dsonar.host.url="$SONAR_HOST_URL"
           -Dsonar.token="$SONAR_TOKEN"
           -Dsonar.qualitygate.wait=true
