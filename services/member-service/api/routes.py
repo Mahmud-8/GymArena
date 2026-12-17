@@ -18,14 +18,16 @@ from gymarena_runtime.app import DatabaseSettings
 from application.profiles import RegistrationService
 from domain.models import AuthContext, CodeAllocationUnavailable, Registration, RegistrationConflict, StaleProfile, normalize_name
 from infrastructure.repository import SqlMemberStore
-from infrastructure.security import MemberConfirmation, SESSION_SECONDS
+from infrastructure.recognition import RecognitionClient, RecognitionFailure
+from infrastructure.security import COOKIE, MemberConfirmation, SESSION_SECONDS
 
 CONFIG = {
     "folder": "member-service", "name": "Member Management", "interface": "IMemberProfile",
     "requirements": "FR-09, FR-10",
     "tables": ["members", "weight_measurements", "member_registered_outbox", "registration_feed_state", "member_registration_requests"],
     "views": [], "dependencies": {}, "external_interfaces": ["IScaleInput"],
-    "implemented_operations": ["register", "resolve", "get", "correct", "registered"],
+    "implemented_operations": ["register", "resolve", "get", "correct", "registered", "face_enrollment",
+                               "face_identification"],
 }
 
 
@@ -64,6 +66,28 @@ class MemberView(BaseModel):
     member_code: str
     created_at: datetime
     updated_at: datetime
+
+
+class FaceConsentBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    agreed: bool
+
+
+class FaceCheckBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    sample_label: str = Field(min_length=1, max_length=80)
+
+
+class FaceEnrollmentView(BaseModel):
+    member_id: UUID
+    status: str
+    agreed_at: datetime | None
+    withdrawn_at: datetime | None
+
+
+class FaceCheckView(BaseModel):
+    suggested: bool
+    first_name: str | None
 
 
 class SessionView(BaseModel):
@@ -150,6 +174,41 @@ class MemberProfileApi:
         return {"events": events, "next_cursor": events[-1].sequence if events else after, "has_more": len(batch) > limit}
 
 
+class FaceEnrollmentApi:
+    """US-22: the member manages their own face agreement; the member code stays available."""
+
+    def __init__(self, registration: RegistrationService, confirmation: MemberConfirmation, recognition: RecognitionClient):
+        self.router = router = APIRouter(prefix="/api", tags=["face recognition"])
+        principal = Depends(confirmation.authorize)
+
+        def own_token(request: Request, context: AuthContext, member_id: UUID) -> str:
+            if context.role != "member" or not context.may_access(member_id):
+                raise HTTPException(403, "This session cannot change another member's face enrollment.")
+            return request.cookies.get(COOKIE, "")
+
+        @router.get("/members/{member_id}/face-enrollment", response_model=FaceEnrollmentView)
+        def status(member_id: UUID, request: Request, context: AuthContext = principal):
+            return recognition.status(own_token(request, context, member_id), member_id)
+
+        @router.post("/members/{member_id}/face-enrollment", response_model=FaceEnrollmentView)
+        def enroll(member_id: UUID, body: FaceConsentBody, request: Request, context: AuthContext = principal):
+            confirmation.require_csrf(request, context)
+            return recognition.enroll(own_token(request, context, member_id), member_id, body.agreed)
+
+        @router.delete("/members/{member_id}/face-enrollment", response_model=FaceEnrollmentView)
+        def withdraw(member_id: UUID, request: Request, context: AuthContext = principal):
+            confirmation.require_csrf(request, context)
+            return recognition.withdraw(own_token(request, context, member_id), member_id)
+
+        @router.post("/face-identifications", response_model=FaceCheckView)
+        def identify(body: FaceCheckBody):
+            """A face only suggests a first name; the member still confirms with their code."""
+            result = recognition.identify(body.sample_label)
+            profile = registration.get(UUID(result["member_id"])) if result.get("suggested") else None
+            return {"suggested": profile is not None,
+                    "first_name": profile.full_name.split()[0] if profile else None}
+
+
 store = SqlMemberStore(DatabaseSettings.from_environment())
 
 
@@ -160,7 +219,11 @@ async def lifespan(_app):
 
 
 app = create_app(CONFIG, lifespan=lifespan)
-app.include_router(MemberProfileApi(RegistrationService(store), MemberConfirmation.from_environment()).router)
+confirmation = MemberConfirmation.from_environment()
+registration_service = RegistrationService(store)
+recognition_client = RecognitionClient(os.environ.get("RECOGNITION_URL", "http://recognition-service:8000"))
+app.include_router(MemberProfileApi(registration_service, confirmation).router)
+app.include_router(FaceEnrollmentApi(registration_service, confirmation, recognition_client).router)
 
 
 @app.middleware("http")
@@ -187,6 +250,11 @@ async def invalid_fields(_request, error):
 @app.exception_handler(RegistrationConflict)
 async def retry_conflict(_request, _error):
     return JSONResponse(status_code=409, content={"detail": "This registration request already saved different details. Retry the original details or start a new registration."})
+
+
+@app.exception_handler(RecognitionFailure)
+async def recognition_failure(_request, error):
+    return JSONResponse(status_code=error.status, content={"detail": error.detail})
 
 
 @app.exception_handler(StaleProfile)

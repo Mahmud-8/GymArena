@@ -2,20 +2,14 @@
 
 Owner: Mohamed Soliman ([@xchan404](https://github.com/xchan404))
 
-Requirements: FR-11, FR-12
+Interface: `IRecognition`
 
-Own enrollment consent and face references. Suggest matches, obtain confirmation and offer member-code or staff fallback.
+Requirements: FR-11, FR-12 (story US-22/GYM-46)
 
-Assigned branch: `feature/recognition-service`
+Optional face enrollment with explicit agreement, withdrawal that removes the stored reference, and face suggestions that only ever suggest a profile. The member code stays the alternative at all times.
 
-The Docker foundation now runs this service as its own FastAPI process. It exposes `/`, `/health/live`, `/health/ready` and `/openapi.json`. Readiness checks the owned PostgreSQL database, expected tables and views.
-
-The `IRecognition` business operations remain planned. No registration, scoring, tracking, messaging or hardware behavior is implied by a healthy foundation.
-
-- Entry point: `api/routes.py`
-- Build: `Dockerfile` with dependency and non-root runtime stages
-- Initial schema: `db/001_initial.sql`
-- Local URL: http://localhost:8106
-- Start all services from the repository root: `docker compose up`
-
-See [Docker setup](../../docs/docker-foundation.md) for checks and data ownership.
+- Entry point: `api/routes.py`. Layers: `domain/` (rules), `application/` (use cases), `infrastructure/` (PostgreSQL, reference encryption, member-session introspection, the prototype camera).
+- Schema: `db/001_initial.sql`, using `face_enrollments`, `face_references` and `identity_contexts`.
+- Face references are encrypted with `RECOGNITION_REFERENCE_KEY_FILE`. Compose bootstrap and `scripts/k8s_local.py` generate it, and it is never stored in the database.
+- The kiosk uses it through member-service: http://localhost:8105/kiosk/
+- See [face recognition](../../docs/face-recognition.md) for the rules, the API and the checks.

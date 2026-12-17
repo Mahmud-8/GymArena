@@ -43,6 +43,8 @@ jobs:
         run: python tests/smoke_tracking.py --report ci-evidence/tracking.json
       - name: Verify membership renewals and the renewal feed
         run: python tests/smoke_membership.py --report ci-evidence/membership.json
+      - name: Verify face agreement withdrawal through the kiosk
+        run: python tests/smoke_recognition.py --report ci-evidence/recognition.json
       - name: Export the exact tested images
         if: github.event_name != 'pull_request'
         run: python scripts/ci_images.py export --directory ci-images

@@ -237,6 +237,7 @@ services:
       DB_NAME: gymarena_recognition
       DB_USER: gymarena_recognition
       DB_PASSWORD_FILE: /credentials/password
+      RECOGNITION_REFERENCE_KEY_FILE: /credentials/reference_key
     volumes:
       - recognition-credentials:/credentials:ro
     ports:
