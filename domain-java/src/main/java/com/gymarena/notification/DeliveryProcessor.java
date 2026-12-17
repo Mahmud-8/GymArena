@@ -50,6 +50,17 @@ public class DeliveryProcessor {
         return message;
     }
 
+    /**
+     * AC-15.2: the provider reported that an accepted message failed. The status follows the
+     * acknowledgement; nothing is resent automatically (AC-15.3).
+     */
+    public MessageRecord onProviderFailed(String messageId) {
+        MessageRecord message = load(messageId);
+        message.failed();
+        store.saveMessage(message);
+        return message;
+    }
+
     /** Message 3: staff retry of a failed message (FR-08.3). */
     public MessageRecord retry(String messageId) {
         MessageRecord message = load(messageId);

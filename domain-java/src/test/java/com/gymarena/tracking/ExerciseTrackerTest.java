@@ -170,4 +170,49 @@ class ExerciseTrackerTest {
         assertThrows(NullPointerException.class, () -> new ExerciseTracker(SESSION_ID, new SquatCycle(),
                 omarCounter(), monitor(), null, repetitionSink));
     }
+
+    @Test
+    @DisplayName("TC-EXT-22: AC-03.1 a hidden pose sends one reliability-loss event naming the session and the position")
+    void TC_EXT_22_reliabilityLossNamesSessionAndPosition() {
+        tracker.resumeCounting();
+        tracker.onFrame(standing(0));
+
+        tracker.onFrame(hidden(1));
+
+        verify(sessionNotifier).trackingLost(SESSION_ID, LEFT);
+        assertFalse(tracker.isReliable());
+    }
+
+    @Test
+    @DisplayName("TC-EXT-23: AC-03.2 an uncertain position swap is reported once and no repetition is attributed")
+    void TC_EXT_23_positionSwapIsUnreliable() {
+        tracker.resumeCounting();
+        tracker.onFrame(standing(0));
+        tracker.onFrame(bottom(1));                       // half-way through a squat
+
+        tracker.onPositionsExchanged();
+        tracker.onPositionsExchanged();
+        tracker.onFrame(standing(2));                     // would complete the squat for a guessed member
+
+        assertFalse(tracker.isReliable());
+        assertEquals(0, tracker.getAcceptedRepetitions());
+        verify(sessionNotifier, times(1)).attributionUncertain(SESSION_ID, LEFT);
+        verifyNoInteractions(repetitionSink);
+    }
+
+    @Test
+    @DisplayName("TC-EXT-24: AC-03.2 after the assignments are confirmed again, full repetitions count")
+    void TC_EXT_24_countingResumesAfterConfirmation() {
+        tracker.resumeCounting();
+        tracker.onPositionsExchanged();
+
+        tracker.confirmAttribution();
+        tracker.onFrame(standing(3));
+        tracker.onFrame(bottom(4));
+        tracker.onFrame(standing(5));
+
+        assertTrue(tracker.isReliable());
+        assertEquals(1, tracker.getAcceptedRepetitions());
+        verify(repetitionSink, times(1)).repetitionAccepted(any());
+    }
 }
