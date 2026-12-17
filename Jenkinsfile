@@ -49,7 +49,7 @@ pipeline {
             steps {
                 dir('domain-java') {
                     withSonarQubeEnv('SonarQube') {
-                        sh 'mvn -B -ntp sonar:sonar'
+                        sh 'mvn -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:sonar'
                     }
                 }
             }

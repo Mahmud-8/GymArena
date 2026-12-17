@@ -70,7 +70,9 @@ issue_token() {
 
 scan_java() {
   log "Analysing the Java domain module (JUnit, Mockito, JaCoCo)"
-  (cd "$ROOT/domain-java" && mvn -B -ntp sonar:sonar \
+  # The full plugin coordinates take the version pinned in pom.xml and skip the prefix lookup, which downloads
+  # every plugin group's maven-metadata.xml from Maven Central and fails when Central rate-limits the runner (429).
+  (cd "$ROOT/domain-java" && mvn -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
     -Dsonar.host.url="$SONAR_URL" -Dsonar.token="$SONAR_TOKEN" \
     -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=300)
 }
