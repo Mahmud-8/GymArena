@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GymArena session display</title>
+<style>
+  :root { --ink:#14213d; --muted:#5b6474; --line:#d9dee7; --accent:#0f766e; --warn:#b45309; --bad:#b91c1c; --bg:#f6f7fb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.45 system-ui, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:18px 28px; background:#fff; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  h1 { font-size:22px; margin:0 auto 0 0; }
+  main { padding:22px 28px; display:grid; gap:20px; grid-template-columns:repeat(auto-fit, minmax(360px, 1fr)); }
+  section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px 20px; }
+  h2 { font-size:18px; margin:0 0 4px; }
+  .count { font-size:96px; font-weight:700; line-height:1; margin:10px 0; }
+  .meta { color:var(--muted); font-size:14px; }
+  .pill { display:inline-block; padding:2px 10px; border-radius:999px; font-size:13px; font-weight:600; border:1px solid currentColor; }
+  .ok { color:var(--accent); } .lost { color:var(--bad); } .paused { color:var(--warn); }
+  .cue { min-height:48px; margin:12px 0; padding:10px 12px; border-radius:8px; background:#fff7ed; color:var(--warn); font-weight:600; visibility:hidden; }
+  .cue.show { visibility:visible; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  button { font:inherit; font-size:14px; padding:8px 12px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button:disabled { opacity:.45; cursor:default; }
+  #log { grid-column:1/-1; }
+  #log ol { margin:0; padding-left:20px; font:13px/1.6 ui-monospace, Consolas, monospace; max-height:220px; overflow:auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>GymArena session display <span class="meta">Exercise Tracking Management</span></h1>
+  <span id="status" class="pill paused">No session</span>
+  <button id="start" class="primary">Start 1v1 session</button>
+  <button id="pause" disabled>Pause</button>
+  <button id="resume" disabled>Resume</button>
+</header>
+<main>
+  <section data-position="1">
+    <h2>Position 1 · Squat</h2>
+    <div class="meta">Member <span class="member">-</span></div>
+    <div class="count">0</div>
+    <span class="pill reliable ok">Tracked</span>
+    <div class="cue"></div>
+    <div class="row">
+      <button data-move="squat">Full squat</button>
+      <button data-move="shallow">Shallow squat</button>
+      <button data-move="half">Go down and stop</button>
+      <button data-move="blur">Low-visibility shallow squat</button>
+      <button data-move="lose">Leave the camera view</button>
+      <button data-move="back">Step back in</button>
+    </div>
+  </section>
+  <section data-position="2">
+    <h2>Position 2 · Jumping jack</h2>
+    <div class="meta">Member <span class="member">-</span></div>
+    <div class="count">0</div>
+    <span class="pill reliable ok">Tracked</span>
+    <div class="cue"></div>
+    <div class="row">
+      <button data-move="jack">Full jumping jack</button>
+      <button data-move="noarms">Feet apart, arms down</button>
+      <button data-move="lose">Leave the camera view</button>
+      <button data-move="back">Step back in</button>
+    </div>
+  </section>
+  <section id="log"><h2>Tracking events</h2><ol reversed></ol></section>
+</main>
+<script>
+// Recorded pose features stand in for the camera feed: each move is the frame sequence the
+// pose model produces for it (knee angle in degrees, arms up, feet apart, landmark visibility).
+const F = (knee, arms, feet, vis = 0.95) => ({ knee_angle: knee, arms_up: arms, feet_apart: feet, visibility: vis });
+const MOVES = {
+  squat:   [F(170,false,false), F(130,false,false), F(85,false,false), F(130,false,false), F(170,false,false)],
+  shallow: [F(170,false,false), F(125,false,false), F(170,false,false)],
+  half:    [F(170,false,false), F(120,false,false), F(85,false,false)],
+  blur:    [F(170,false,false,.7), F(125,false,false,.7), F(170,false,false,.7)],
+  jack:    [F(170,false,false), F(170,true,true), F(170,false,false)],
+  noarms:  [F(170,false,false), F(170,false,true), F(170,false,false)],
+  lose:    [F(170,false,false,.2)],
+  back:    [F(170,false,false)],
+};
+let session = null;
+const api = async (path, body) => {
+  const response = await fetch('/api/tracking' + path, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.detail || response.statusText);
+  return data;
+};
+const log = (text) => {
+  const item = document.createElement('li');
+  item.textContent = new Date().toLocaleTimeString() + '  ' + text;
+  document.querySelector('#log ol').prepend(item);
+};
+const card = (p) => document.querySelector(`section[data-position="${p}"]`);
+function render(view) {
+  const status = document.getElementById('status');
+  status.textContent = view.active ? 'Counting' : (view.all_reliable ? 'Paused · ready to resume' : 'Paused · waiting for tracking');
+  status.className = 'pill ' + (view.active ? 'ok' : 'paused');
+  document.getElementById('pause').disabled = !view.active;
+  document.getElementById('resume').disabled = view.active;
+  for (const p of view.participants) {
+    const c = card(p.position);
+    c.querySelector('.count').textContent = p.accepted_count;
+    c.querySelector('.member').textContent = p.member_id.slice(0, 8);
+    const pill = c.querySelector('.reliable');
+    pill.textContent = p.reliable ? 'Tracked' : 'Tracking lost';
+    pill.className = 'pill reliable ' + (p.reliable ? 'ok' : 'lost');
+  }
+}
+async function refresh() { if (session) render(await api(`/sessions/${session}`)); }
+document.getElementById('start').onclick = async () => {
+  session = crypto.randomUUID();
+  await api(`/sessions/${session}/participants`, { position: 1, member_id: crypto.randomUUID(), exercise: 'SQUAT' });
+  await api(`/sessions/${session}/participants`, { position: 2, member_id: crypto.randomUUID(), exercise: 'JUMPING_JACK' });
+  const result = await api(`/sessions/${session}/resume`, {});
+  document.querySelectorAll('.cue').forEach((c) => c.classList.remove('show'));
+  log(`Session ${session.slice(0, 8)} started · ${result.events.join(', ')}`);
+  render(result.session);
+};
+document.getElementById('pause').onclick = async () => {
+  const result = await api(`/sessions/${session}/pause`, {});
+  log('Session control paused counting · ' + result.events.join(', '));
+  render(result.session);
+};
+document.getElementById('resume').onclick = async () => {
+  try {
+    const result = await api(`/sessions/${session}/resume`, {});
+    log('Session control resumed counting · ' + result.events.join(', '));
+    render(result.session);
+  } catch (error) { log('Resume refused: ' + error.message); }
+};
+document.querySelectorAll('button[data-move]').forEach((button) => {
+  button.onclick = async () => {
+    if (!session) return log('Start a session first.');
+    const position = Number(button.closest('section').dataset.position);
+    const cue = card(position).querySelector('.cue');
+    cue.classList.remove('show');
+    for (const frame of MOVES[button.dataset.move]) {
+      const r = await api(`/sessions/${session}/participants/${position}/frames`, frame);
+      if (r.repetition_accepted) log(`Position ${position}: repetition ${r.accepted_count} accepted`);
+      if (r.cue) { cue.textContent = r.cue.text; cue.classList.add('show'); log(`Position ${position}: cue ${r.cue.code}`); }
+      if (r.events.length) log(`Position ${position}: ${r.events.join(', ')}`);
+    }
+    await refresh();
+  };
+});
+</script>
+</body>
+</html>
