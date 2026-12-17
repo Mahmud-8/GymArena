@@ -29,6 +29,16 @@ os.environ.setdefault("DB_NAME", "gymarena_test")
 os.environ.setdefault("DB_USER", "gymarena_test")
 os.environ.setdefault("DB_PASSWORD_FILE", str(_PASSWORD_FILE))
 
+# member-service signs its kiosk confirmation with two local keys. Synthetic ones
+# (32-byte hex) let its route module import without the Compose credential volume.
+_SESSION_KEY_FILE = Path(tempfile.gettempdir()) / "gymarena-test-member-session-key"
+_STAFF_KEY_FILE = Path(tempfile.gettempdir()) / "gymarena-test-member-staff-key"
+_SESSION_KEY_FILE.write_text("11" * 32 + "\n", encoding="ascii")
+_STAFF_KEY_FILE.write_text("22" * 32 + "\n", encoding="ascii")
+os.environ.setdefault("MEMBER_SESSION_KEY_FILE", str(_SESSION_KEY_FILE))
+os.environ.setdefault("MEMBER_STAFF_KEY_FILE", str(_STAFF_KEY_FILE))
+os.environ.setdefault("GYMARENA_WEB_ROOT", str(ROOT / "apps/web/dist-not-built"))
+
 # Make the shared runtime importable exactly as the Docker image does.
 _RUNTIME = str(ROOT / "packages/runtime")
 if _RUNTIME not in sys.path:
@@ -50,6 +60,11 @@ def _load_service_module(folder: str):
     previous = {k: os.environ.get(k) for k in ("DB_NAME", "DB_USER")}
     os.environ["DB_NAME"] = record["database"]
     os.environ["DB_USER"] = record["db_user"]
+    # A service with its own layers (domain/application/infrastructure) imports
+    # them from its folder, exactly as WORKDIR /app does inside the image.
+    service_root = str(ROOT / "services" / folder)
+    if (ROOT / "services" / folder / "domain").is_dir() and service_root not in sys.path:
+        sys.path.insert(0, service_root)
     try:
         path = ROOT / "services" / folder / "api" / "routes.py"
         spec = importlib.util.spec_from_file_location(module_name, path)

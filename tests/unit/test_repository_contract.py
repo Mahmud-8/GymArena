@@ -43,6 +43,9 @@ def _owner_handle(folder):
 def _schema(folder):
     text = (ROOT / "services" / folder / "db" / "001_initial.sql").read_text(encoding="utf-8")
     tables = set(re.findall(r'CREATE TABLE "(\w+)"', text))
+    # Additive migrations (002_*.sql onwards) add owned tables without editing 001.
+    for migration in sorted((ROOT / "services" / folder / "db").glob("0[0-9][0-9]_*.sql"))[1:]:
+        tables |= set(re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)", migration.read_text(encoding="utf-8")))
     views = set(re.findall(r"CREATE VIEW (\w+) AS", text))
     references = set(re.findall(r'REFERENCES "(\w+)"', text))
     return text, tables, views, references
@@ -74,6 +77,8 @@ def test_TC_REPO_02_each_service_config_matches_the_inventory(service_apps):
             "views": service["views"],
             "dependencies": service["dependencies"],
             "external_interfaces": service["external_interfaces"],
+            **({"implemented_operations": service["implemented_operations"]}
+               if "implemented_operations" in service else {}),
         }, service["folder"]
 
 
@@ -201,5 +206,6 @@ def test_TC_REPO_11_schema_fingerprints_match_the_verified_evidence():
         path = ROOT / "services" / service["folder"] / "db" / "001_initial.sql"
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         assert digest == audit[service["folder"]]["schema_sha256"], service["folder"]
-        assert audit[service["folder"]]["tables"] == len(service["tables"])
+        initial_tables = re.findall(r'CREATE TABLE "(\w+)"', path.read_text(encoding="utf-8"))
+        assert audit[service["folder"]]["tables"] == len(initial_tables)
         assert audit[service["folder"]]["views"] == len(service["views"])
