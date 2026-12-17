@@ -62,8 +62,16 @@ def configmap_from_files(name, namespace, files):
 
 
 def secret(name, namespace, values):
+    """Create the Secret with random values; on an existing one keep every value and add only missing keys."""
     if exists("secret", name, namespace):
-        print(f"secret {namespace}/{name} already exists; keeping its values")
+        current = json.loads(kubectl("get", "secret", name, "-n", namespace, "-o", "json", capture=True).stdout)
+        missing = {k: v for k, v in values.items() if k not in current.get("data", {})}
+        if not missing:
+            print(f"secret {namespace}/{name} already exists; keeping its values")
+            return
+        patch = {"data": {k: base64.b64encode(v.encode()).decode() for k, v in missing.items()}}
+        kubectl("patch", "secret", name, "-n", namespace, "--type=merge", "-p", json.dumps(patch))
+        print(f"secret {namespace}/{name}: added {', '.join(sorted(missing))}; existing values kept")
         return
     data = {k: base64.b64encode(v.encode()).decode() for k, v in values.items()}
     apply_yaml(json.dumps({"apiVersion": "v1", "kind": "Secret", "type": "Opaque",
@@ -75,7 +83,7 @@ def up():
     kubectl("apply", "-f", "k8s/monitoring/prometheus.yaml")   # creates the monitoring namespace first
     keys = ["admin"] + [s["id"] for s in SERVICES]
     secret("gymarena-db-credentials", NS, {k: secrets.token_urlsafe(24) for k in keys})
-    secret("gymarena-member-keys", NS, {"session_key": secrets.token_hex(32), "staff_key": secrets.token_hex(32)})
+    secret("gymarena-member-keys", NS, {k: secrets.token_hex(32) for k in ("session_key", "staff_key", "feed_key")})
     secret("gymarena-recognition-keys", NS, {"reference_key": secrets.token_hex(32)})
     secret("grafana-admin", "monitoring", {"password": secrets.token_urlsafe(16)})
     configmap_from_files("postgres-init", NS, {"10-gymarena.sh": "infra/postgres-init.sh"})

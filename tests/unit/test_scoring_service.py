@@ -306,3 +306,222 @@ def test_TC_SCR_20_sql_summary_history_and_leaderboard_reads():
     assert store([[entry]])[0].history(member, "SQUAT", 5)[0].reached_target is True
     assert store([[{"position": 1}]])[0].leaderboard(5) == [{"position": 1}]
     assert isinstance(Receipt, type)
+
+
+# --- US-32: comparable rankings, the shared board and the manager overview -------------------
+
+import io  # noqa: E402
+import json  # noqa: E402
+import urllib.error  # noqa: E402
+from uuid import UUID  # noqa: E402
+
+from domain.models import NotAuthorized, Participation, Standing, Total, rank  # noqa: E402
+from infrastructure.members import HttpRegistrationFeed, HttpStaffCheck, MembersUnavailable  # noqa: E402
+
+A, B, C, D = (UUID(f"00000000-0000-4000-8000-00000000000{i}") for i in range(1, 5))
+
+
+def test_TC_SCR_21_the_published_rule_ranks_by_points_and_ties_share_a_position():
+    """AC-32.1 and the shared-board display rule: points high to low, ties share, member ID keeps the order."""
+    standings = rank([Total(C, "Cara", 30), Total(B, "Badr", 45), Total(D, "Dina", 30), Total(A, "Adam", 10)])
+    assert [(s.position, s.member_id) for s in standings] == [(1, B), (2, C), (2, D), (4, A)]
+    assert rank([]) == []
+
+
+class BoardStore(MemoryStore):
+    """MemoryStore plus the US-32 reads; only ranked valid results are eligible, as in SqlScoringStore."""
+
+    def __init__(self):
+        super().__init__()
+        self.names, self.version, self.cursor, self.eligible = {}, 0, 0, []
+
+    def apply(self, o, receipt, fingerprint):
+        result, applied = super().apply(o, receipt, fingerprint)
+        if applied:
+            for p in o.participants:
+                self.names.setdefault(p.member_id, p.display_name)
+                if o.ranked and o.valid:
+                    self.eligible.append((p.member_id, o.exercise, o.challenge_level, receipt.points[p.member_id]))
+            if o.ranked and o.valid:
+                self.version += 1
+        return result, applied
+
+    def comparable_totals(self, exercise, level):
+        totals = {}
+        for member, ex, lv, delta in self.eligible:
+            if (ex, lv) == (exercise, level):
+                totals[member] = totals.get(member, 0) + delta
+        return [Total(m, self.names[m], p) for m, p in totals.items()]
+
+    def board(self):
+        points = {m: 0 for m in self.names}
+        for member, _ex, _lv, delta in self.eligible:
+            points[member] += delta
+        return self.version, [Total(m, self.names[m], p) for m, p in points.items()]
+
+    def participation(self):
+        return [Participation(m, n, sum(1 for e in self.eligible if e[0] == m), sum(e[3] for e in self.eligible if e[0] == m))
+                for m, n in self.names.items()]
+
+    def registration_cursor(self):
+        return self.cursor
+
+    def add_registrations(self, events, next_cursor):
+        added = 0
+        for e in events:
+            if e["sequence"] > self.cursor and UUID(e["member_id"]) not in self.names:
+                self.names[UUID(e["member_id"])] = e["display_name"]
+                self.version += 1
+                added += 1
+        self.cursor = max(self.cursor, next_cursor)
+        return added
+
+
+class FakeFeed:
+    def __init__(self, events=()):
+        self.all = list(events)
+
+    def events(self, after, limit):
+        page = [e for e in self.all if e["sequence"] > after][:limit]
+        return {"events": page, "next_cursor": page[-1]["sequence"] if page else after,
+                "has_more": len([e for e in self.all if e["sequence"] > after]) > limit}
+
+
+class FakeStaff:
+    def is_staff(self, key):
+        return key == "manager-key"
+
+
+def registered(seq, member, name):
+    return {"event_id": str(uuid4()), "member_id": str(member), "display_name": name, "sequence": seq}
+
+
+def test_TC_SCR_22_only_ranked_valid_results_change_rankings_and_the_board():
+    """AC-32.2, AC-32.7, AC-32.8, AC-32.9: practice, unfinished and repeated outcomes move nothing."""
+    memory = BoardStore()
+    service = ScoringService(memory)
+    ahmed, hegazy = player("Ahmed", 15, 30_000, member=A), player("Hegazy", 9, member=B)
+    duel = outcome(ahmed, hegazy)
+    service.record(duel)
+    version, board = service.board()
+    assert version == 1 and [(s.display_name, s.points) for s in board] == [("Ahmed", 15), ("Hegazy", -3)]
+    service.record(duel)                                                     # AC-32.9: duplicate
+    service.record(outcome(player("Ahmed", 15, 20_000, member=A), ranked=False))           # AC-32.8: practice
+    service.record(outcome(player("Hegazy", 15, 20_000, member=B), status="STOPPED"))      # AC-32.7
+    assert service.board()[0] == 1 and service.board()[1] == board
+    assert [(s.position, s.member_id, s.points) for s in service.rankings("SQUAT", 2)] == [(1, A, 15), (2, B, -3)]
+    assert service.rankings("SQUAT", 3) == [] and service.rankings("JUMPING_JACK", 2) == []
+
+
+def test_TC_SCR_23_registrations_add_one_zero_point_entry_and_managers_see_participation():
+    """AC-32.4 and AC-32.3."""
+    memory = BoardStore()
+    feed = FakeFeed([registered(i, m, n) for i, (m, n) in enumerate([(C, "Cara"), (D, "Dina"), (A, "Adam")], 1)])
+    service = ScoringService(memory, feed, FakeStaff())
+    assert service.sync_registrations(batch=2) == 3 and memory.cursor == 3
+    assert service.sync_registrations() == 0                                 # nothing new, nothing doubled
+    version, board = service.board()
+    assert version == 3 and {s.points for s in board} == {0} and {s.position for s in board} == {1}
+    service.record(outcome(player("Adam", 15, 25_000, member=A)))
+    members, standings = service.participation("manager-key")
+    assert standings[0].member_id == A and {m.member_id: m.approved_attempts for m in members}[A] == 1
+    for key in ("", "wrong"):
+        with pytest.raises(NotAuthorized):
+            service.participation(key)
+    assert ScoringService(memory).sync_registrations() == 0                  # no feed key configured
+    with pytest.raises(NotAuthorized):
+        ScoringService(memory).participation("manager-key")
+
+
+@pytest.fixture
+def board_api(monkeypatch, client):
+    memory = BoardStore()
+    for name in ("apply", "receipt", "summary", "history", "leaderboard", "comparable_totals", "board",
+                 "participation", "registration_cursor", "add_registrations"):
+        monkeypatch.setattr(MODULE.store, name, getattr(memory, name))
+    monkeypatch.setattr(MODULE.service, "feed", FakeFeed([registered(1, C, "Cara")]))
+    monkeypatch.setattr(MODULE.service, "staff", FakeStaff())
+    return client(MODULE.app), memory
+
+
+def test_TC_SCR_24_http_rankings_board_participation_and_registration_sync(board_api, monkeypatch):
+    http, memory = board_api
+    assert http.post("/api/scoring/registrations/sync").json() == {"added": 1}
+    assert http.get("/api/scoring/board").json() == {"version": 1, "standings": [
+        {"position": 1, "member_id": str(C), "display_name": "Cara", "points": 0}]}
+    a = {"member_id": str(A), "display_name": "Adam", "repetitions": 15, "target": 15, "completion_points": 15,
+         "timeout_deduction": 3, "target_reached_after_ms": 30000}
+    http.post("/api/scoring/outcomes", json={"session_id": str(uuid4()), "status": "VALID_COMPLETED", "ranked": True,
+                                              "time_limit_reached": False, "winner_rule": "FIRST_TO_TARGET",
+                                              "exercise": "SQUAT", "challenge_level": 2, "rule_version_id": str(RULE),
+                                              "participants": [a]})
+    assert http.get("/api/scoring/rankings?exercise=SQUAT&level=2").json()[0]["member_id"] == str(A)
+    assert http.get("/api/scoring/rankings?exercise=SQUAT&level=0").status_code == 422
+    assert http.get("/api/scoring/participation").status_code == 403
+    assert http.get("/api/scoring/participation", headers={"X-Staff-Key": "wrong"}).status_code == 403
+    overview = http.get("/api/scoring/participation", headers={"X-Staff-Key": "manager-key"}).json()
+    assert {m["display_name"] for m in overview["members"]} == {"Cara", "Adam"} and overview["standings"][0]["points"] == 15
+
+    def down(*_a):
+        raise MembersUnavailable
+    monkeypatch.setattr(MODULE.service.staff, "is_staff", down)
+    assert http.get("/api/scoring/participation", headers={"X-Staff-Key": "x"}).status_code == 503
+
+
+class Reply(io.BytesIO):
+    status = 200
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def test_TC_SCR_25_member_adapters_send_the_right_key_and_map_failures(tmp_path):
+    seen = []
+
+    def opener(answer):
+        def fake(request, timeout):
+            seen.append((request.full_url, dict(request.header_items())))
+            if isinstance(answer, Exception):
+                raise answer
+            return Reply(json.dumps(answer).encode())
+        return fake
+
+    page = {"events": [], "next_cursor": 4, "has_more": False}
+    assert HttpRegistrationFeed("http://member/", "k" * 64, opener(page)).events(4, 50) == page
+    assert seen[-1][0] == "http://member/api/member-registrations?after=4&limit=50" and seen[-1][1]["X-feed-key"] == "k" * 64
+    with pytest.raises(MembersUnavailable):
+        HttpRegistrationFeed("http://m", "k", opener(OSError("refused"))).events(0, 1)
+    key_file = tmp_path / "feed"
+    key_file.write_text("f" * 64 + "\n", encoding="ascii")
+    assert HttpRegistrationFeed.from_file("http://m", str(key_file)).key == "f" * 64
+    assert HttpRegistrationFeed.from_file("http://m", None) is None
+    assert HttpRegistrationFeed.from_file("http://m", str(tmp_path / "missing")) is None
+    assert HttpStaffCheck("http://m", opener({"events": []})).is_staff("s") is True
+    assert seen[-1][1]["X-staff-key"] == "s"
+    for code, expected in ((401, False), (403, False)):
+        error = urllib.error.HTTPError("http://m", code, "no", {}, io.BytesIO(b"{}"))
+        assert HttpStaffCheck("http://m", opener(error)).is_staff("s") is expected
+    for failure in (urllib.error.HTTPError("http://m", 500, "x", {}, io.BytesIO(b"{}")), OSError("refused")):
+        with pytest.raises(MembersUnavailable):
+            HttpStaffCheck("http://m", opener(failure)).is_staff("s")
+
+
+def test_TC_SCR_26_sql_rankings_board_participation_and_registrations():
+    rows = [{"member_id": A, "display_name": "Adam", "points": 15}]
+    sql, cursor = store([rows])
+    assert sql.comparable_totals("SQUAT", 2) == [Total(A, "Adam", 15)] and "leaderboard_eligible" in cursor.statements[0][0]
+    sql, cursor = store([[{"version": 7, "member_id": A, "display_name": "Adam", "leaderboard_points": 15}]])
+    assert sql.board() == (7, [Total(A, "Adam", 15)]) and "LEFT JOIN member_scores" in cursor.statements[0][0]
+    assert store([[{"version": 0, "member_id": None, "display_name": None, "leaderboard_points": None}]])[0].board() == (0, [])
+    sql, _ = store([[{"member_id": A, "display_name": "Adam", "approved_attempts": 2, "points": 30}]])
+    assert sql.participation() == [Participation(A, "Adam", 2, 30)]
+    assert store([{"last_sequence": 5}])[0].registration_cursor() == 5
+    events = [registered(5, B, "Old"), registered(6, C, "Cara"), registered(7, D, "Dina")]
+    sql, cursor = store([{"last_sequence": 5}, {"member_id": C}, {"version": 8}, None])
+    assert sql.add_registrations(events, 7) == 1
+    statements = [s for s, _ in cursor.statements]
+    assert "FOR UPDATE" in statements[0] and sum(s.startswith("INSERT INTO member_scores") for s in statements) == 2
+    assert any("'MEMBER_REGISTERED'" in s for s in statements) and "GREATEST(last_sequence" in statements[-1]

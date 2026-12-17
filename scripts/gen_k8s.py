@@ -60,7 +60,7 @@ def secret_template():
 # Shape of the database Secret. The real one is created with random values by
 #   python scripts/k8s_local.py secrets
 # and is never committed. Keys: one password per database role, plus the admin role.
-# The same command creates gymarena-member-keys (session_key, staff_key: 64 hex chars each)
+# The same command creates gymarena-member-keys (session_key, staff_key, feed_key: 64 hex chars each)
 # for the member-service kiosk confirmation, and gymarena-recognition-keys (reference_key)
 # for the recognition-service face-reference encryption.
 apiVersion: v1
@@ -169,12 +169,16 @@ spec:
 MEMBER_KEYS = "gymarena-member-keys"
 RECOGNITION_KEYS = "gymarena-recognition-keys"
 KEYED = {
-    "member-service": (MEMBER_KEYS, ["session_key", "staff_key"], """
+    "member-service": (MEMBER_KEYS, ["session_key", "staff_key", "feed_key"], """
             - {name: MEMBER_SESSION_KEY_FILE, value: /credentials/session_key}
             - {name: MEMBER_STAFF_KEY_FILE, value: /credentials/staff_key}
+            - {name: MEMBER_FEED_KEY_FILE, value: /credentials/feed_key}
             - {name: MEMBER_COOKIE_SECURE, value: "false"}"""),
     "recognition-service": (RECOGNITION_KEYS, ["reference_key"], """
             - {name: RECOGNITION_REFERENCE_KEY_FILE, value: /credentials/reference_key}"""),
+    # scoring-service gets only the feed key, to read new registrations for the shared board.
+    "scoring-service": (MEMBER_KEYS, [("feed_key", "member_feed_key")], """
+            - {name: MEMBER_FEED_KEY_FILE, value: /credentials/member_feed_key}"""),
 }
 
 
@@ -185,7 +189,8 @@ def service(s):
     extra_env = KEYED[name][2] if keyed else ""
     if keyed:
         secret_name, keys, _ = KEYED[name]
-        items = "\n".join(f"                    - {{key: {k}, path: {k}}}" for k in keys)
+        pairs = [k if isinstance(k, tuple) else (k, k) for k in keys]
+        items = "\n".join(f"                    - {{key: {k}, path: {p}}}" for k, p in pairs)
         credentials = f"""        - name: credentials
           projected:
             defaultMode: 0440

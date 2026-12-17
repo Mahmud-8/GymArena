@@ -47,6 +47,7 @@ spec:
             - {name: DB_USER, value: gymarena_member}
             - {name: MEMBER_SESSION_KEY_FILE, value: /credentials/session_key}
             - {name: MEMBER_STAFF_KEY_FILE, value: /credentials/staff_key}
+            - {name: MEMBER_FEED_KEY_FILE, value: /credentials/feed_key}
             - {name: MEMBER_COOKIE_SECURE, value: "false"}
           readinessProbe:
             httpGet: {path: /health/ready, port: http}
@@ -85,6 +86,7 @@ spec:
                   items:
                     - {key: session_key, path: session_key}
                     - {key: staff_key, path: staff_key}
+                    - {key: feed_key, path: feed_key}
         - name: tmp
           emptyDir:
             sizeLimit: 16Mi

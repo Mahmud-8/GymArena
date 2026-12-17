@@ -570,6 +570,25 @@ def test_TC_MBR_35_the_recognition_client_sends_bearer_tokens_and_maps_failures(
     assert failure.value.status == 503 and "member code still works" in failure.value.detail
 
 
+def test_TC_MBR_42_the_feed_key_reads_only_the_registration_feed(api):
+    """TC-MBR-42: Score Management's feed-only key (AC-32.4) cannot open profiles or act as staff."""
+    http, _ = api
+    member = register(http, "Feed Reader").json()["member"]["member_id"]
+    http.cookies.clear()
+    feed = {"X-Feed-Key": "44" * 32}
+    page = http.get("/api/member-registrations?after=0", headers=feed)
+    assert page.status_code == 200 and page.json()["events"][-1]["member_id"] == member
+    assert http.get(f"/api/members/{member}", headers=feed).status_code == 403
+    assert http.get("/api/member-session", headers=feed).status_code == 403
+    assert http.get("/api/member-registrations", headers={"X-Feed-Key": "wrong"}).status_code == 401
+    no_feed = MemberConfirmation(SIGNING_KEY, STAFF_KEY)
+    with pytest.raises(HTTPException) as refused:
+        no_feed.authorize(cookie_request(headers=[("x-feed-key", "44" * 32)]))
+    assert refused.value.status_code == 401
+    with pytest.raises(ValueError):
+        MemberConfirmation(SIGNING_KEY, STAFF_KEY, "short")
+
+
 # ---------------------------------------------------------------- US-19 / US-20 scale readings
 
 from decimal import Decimal  # noqa: E402

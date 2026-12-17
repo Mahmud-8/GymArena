@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GymArena shared board</title>
+<style>
+  :root { --ink:#f4f7ef; --muted:#a9bcae; --card:#2c6a4e; --accent:#d1eb91; --bg:#1d4a36; }
+  * { box-sizing:border-box; } body { margin:0; font:18px/1.4 system-ui, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; align-items:baseline; gap:18px; padding:26px 40px 10px; }
+  h1 { margin:0; font-size:34px; letter-spacing:-1px; } .meta { color:var(--muted); font-size:14px; }
+  #live { margin-left:auto; font-size:14px; } #live.off { color:#fca5a5; }
+  ol { list-style:none; margin:0; padding:10px 40px 40px; display:grid; gap:10px; }
+  li { display:grid; grid-template-columns:70px 1fr 140px; align-items:center; background:var(--card); border-radius:12px; padding:14px 22px; }
+  li.moved { outline:2px solid var(--accent); }
+  .pos { font-size:30px; font-weight:800; color:var(--accent); } .name { font-size:24px; font-weight:600; } .pts { text-align:right; font-size:28px; font-weight:800; }
+  .empty { color:var(--muted); padding:20px 40px; }
+</style>
+</head>
+<body>
+<header><h1>GymArena standings</h1><span class="meta">Total points from approved ranked workouts · equal points share a position</span><span id="live">Connecting…</span></header>
+<ol id="board"></ol>
+<p class="empty" id="empty" hidden>No members yet.</p>
+<script>
+// AC-32.5: polls the committed board; AC-32.9/32.10: redraws only when the version changes, so a
+// repeated outcome causes no second animation and a reconnect shows the latest committed snapshot.
+let version = -1;
+const list = document.getElementById('board');
+function draw(standings) {
+  const before = new Map([...list.children].map((li) => [li.dataset.id, li.getBoundingClientRect().top]));
+  const old = new Map([...list.children].map((li) => [li.dataset.id, li]));
+  const items = standings.map((s) => {
+    const li = old.get(s.member_id) || Object.assign(document.createElement('li'), { innerHTML: '<span class="pos"></span><span class="name"></span><span class="pts"></span>' });
+    li.dataset.id = s.member_id;
+    li.querySelector('.pos').textContent = s.position;
+    li.querySelector('.name').textContent = s.display_name;
+    li.querySelector('.pts').textContent = s.points + ' pts';
+    return li;
+  });
+  list.replaceChildren(...items);
+  document.getElementById('empty').hidden = items.length > 0;
+  for (const li of items) {                      // AC-32.6: moved entries slide to their new position (FLIP)
+    const from = before.get(li.dataset.id);
+    if (from === undefined) continue;
+    const delta = from - li.getBoundingClientRect().top;
+    if (!delta) continue;
+    li.classList.add('moved');
+    li.animate([{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0)' }], { duration: 700, easing: 'ease-out' })
+      .finished.then(() => li.classList.remove('moved'));
+  }
+}
+async function poll() {
+  const live = document.getElementById('live');
+  try {
+    const r = await fetch('/api/scoring/board', { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.statusText);
+    const board = await r.json();
+    if (board.version !== version) { version = board.version; draw(board.standings); }
+    live.textContent = 'Live · version ' + version; live.className = '';
+  } catch (e) { live.textContent = 'Reconnecting…'; live.className = 'off'; }
+  setTimeout(poll, 2000);
+}
+poll();
+</script>
+</body>
+</html>
