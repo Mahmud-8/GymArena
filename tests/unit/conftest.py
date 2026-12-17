@@ -47,6 +47,9 @@ if _RUNTIME not in sys.path:
 from gymarena_runtime import create_app  # noqa: E402
 
 
+LAYERS = {"domain", "application", "infrastructure"}
+
+
 def _load_service_module(folder: str):
     """Import services/<folder>/api/routes.py under a unique module name.
 
@@ -62,8 +65,15 @@ def _load_service_module(folder: str):
     os.environ["DB_USER"] = record["db_user"]
     # A service with its own layers (domain/application/infrastructure) imports
     # them from its folder, exactly as WORKDIR /app does inside the image.
+    # Several services have layers with the same package names, so the previously imported
+    # layers are dropped from the module cache and this service's folder goes first on the path.
+    # Test modules bind the names they need right after loading their service.
     service_root = str(ROOT / "services" / folder)
-    if (ROOT / "services" / folder / "domain").is_dir() and service_root not in sys.path:
+    if (ROOT / "services" / folder / "domain").is_dir():
+        for name in [m for m in sys.modules if m.split(".")[0] in LAYERS]:
+            del sys.modules[name]
+        if service_root in sys.path:
+            sys.path.remove(service_root)
         sys.path.insert(0, service_root)
     try:
         path = ROOT / "services" / folder / "api" / "routes.py"
