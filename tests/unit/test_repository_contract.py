@@ -45,7 +45,7 @@ def _schema(folder):
     tables = set(re.findall(r'CREATE TABLE "(\w+)"', text))
     # Additive migrations (002_*.sql onwards) add owned tables without editing 001.
     for migration in sorted((ROOT / "services" / folder / "db").glob("0[0-9][0-9]_*.sql"))[1:]:
-        tables |= set(re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)", migration.read_text(encoding="utf-8")))
+        tables |= set(re.findall(r"CREATE TABLE IF NOT EXISTS \"?(\w+)\"?", migration.read_text(encoding="utf-8")))
     views = set(re.findall(r"CREATE VIEW (\w+) AS", text))
     references = set(re.findall(r'REFERENCES "(\w+)"', text))
     return text, tables, views, references
