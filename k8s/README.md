@@ -10,7 +10,8 @@
 
 Every service Deployment has readiness (`/health/ready`, checks its own database) and liveness (`/health/live`) probes,
 a `RollingUpdate` strategy with `maxUnavailable: 0`, resource limits, a read-only root filesystem, and reads its
-database password from the Secret mounted at `/credentials/password`.
+database password from the Secret mounted at `/credentials/password`. member-service also reads its kiosk
+session and staff keys from the Secret `gymarena-member-keys` (random values, created by `scripts/k8s_local.py`).
 
 ## Run on Minikube
 

@@ -91,6 +91,22 @@ registrations, atomic collision rollback, feed paging and restart persistence.
 Browser interaction/layout checks are separate manual evidence, not inferred
 from these API checks. No load/performance result is claimed.
 
+Without Docker, `python -m pytest` runs the same rules as unit tests:
+`tests/unit/test_member_service.py` (TC-MBR-10 to TC-MBR-30) covers the domain
+invariants, the registration service, cookie/CSRF/staff confirmation, every HTTP
+endpoint against an in-memory store and the SQL adapter against a scripted
+cursor. The contract tests TC-MBR-01 and TC-MBR-09 expect the `functional_slice`
+stage and the five `/api` paths listed in `infra/services.json`.
+
+## Kubernetes
+
+`scripts/gen_k8s.py` gives member-service a projected `credentials` volume:
+the database password plus `session_key` and `staff_key` from the
+`gymarena-member-keys` Secret, which `python scripts/k8s_local.py up` creates with
+random values (never committed). The kiosk is then reachable through
+`kubectl -n gymarena port-forward svc/member-service 8105:8000` at
+<http://localhost:8105/kiosk/>.
+
 ## Remaining scope
 
 Member weight measurement (FR-10), recognition, tracking, session/challenge
