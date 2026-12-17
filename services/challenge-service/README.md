@@ -2,20 +2,14 @@
 
 Owner: Mohamed Hegazy ([@mohamed-hegazy1](https://github.com/mohamed-hegazy1))
 
-Requirements: FR-13, FR-14
+Interface: `IChallenge`
 
-Record supervised assessments and trainer-approved levels. Version challenge rules and adapt targets within approved bounds.
+Requirements: FR-13, FR-14 (story US-27/GYM-33)
 
-Assigned branch: `feature/challenge-service`
+Records supervised assessments and trainer-approved levels, assigns only trainer-approved rule versions, and adapts the target within one level of the approved level, based only on valid completed results.
 
-The Docker foundation now runs this service as its own FastAPI process. It exposes `/`, `/health/live`, `/health/ready` and `/openapi.json`. Readiness checks the owned PostgreSQL database, expected tables and views.
-
-The `IChallenge` business operations remain planned. No registration, scoring, tracking, messaging or hardware behavior is implied by a healthy foundation.
-
-- Entry point: `api/routes.py`
-- Build: `Dockerfile` with dependency and non-root runtime stages
-- Initial schema: `db/001_initial.sql`
-- Local URL: http://localhost:8107
-- Start all services from the repository root: `docker compose up`
-
-See [Docker setup](../../docs/docker-foundation.md) for checks and data ownership.
+- Entry point: `api/routes.py`. Layers: `domain/` (rules), `application/` (use cases), `infrastructure/` (PostgreSQL and the Score Management history reader).
+- Schema: `db/001_initial.sql`, plus `db/002_approved_rules.sql`, which seeds the trainer-approved rules for levels 1 to 3 of both exercises.
+- Challenge desk: http://localhost:8107/console/
+- API reference: http://localhost:8107/docs
+- See [challenges and scoring](../../docs/challenges-and-scoring.md) for the rules, the API and the checks.

@@ -2,20 +2,14 @@
 
 Owner: Mohamed Hegazy ([@mohamed-hegazy1](https://github.com/mohamed-hegazy1))
 
-Requirements: FR-15, FR-16
+Interface: `IScoring`
 
-Apply finalized valid outcomes once, expose approved progress and maintain rankings within comparable levels.
+Requirements: FR-15, FR-16 (story US-30/GYM-43)
 
-Assigned branch: `feature/scoring-service`
+Applies each finalized outcome once, decides 1v1 winners by the fixed winner rule, gives no automatic winner to an unfinished competition, and reports approved activity to the other services.
 
-The Docker foundation now runs this service as its own FastAPI process. It exposes `/`, `/health/live`, `/health/ready` and `/openapi.json`. Readiness checks the owned PostgreSQL database, expected tables and views.
-
-The `IScoring` business operations remain planned. No registration, scoring, tracking, messaging or hardware behavior is implied by a healthy foundation.
-
-- Entry point: `api/routes.py`
-- Build: `Dockerfile` with dependency and non-root runtime stages
-- Initial schema: `db/001_initial.sql`
-- Local URL: http://localhost:8108
-- Start all services from the repository root: `docker compose up`
-
-See [Docker setup](../../docs/docker-foundation.md) for checks and data ownership.
+- Entry point: `api/routes.py`. Layers: `domain/` (rules), `application/` (use cases), `infrastructure/` (PostgreSQL).
+- Schema: `db/001_initial.sql` (scores, processed sessions, score entries, leaderboard outbox and views).
+- Score console: http://localhost:8108/console/
+- API reference: http://localhost:8108/docs
+- See [challenges and scoring](../../docs/challenges-and-scoring.md) for the rules, the API and the checks.
