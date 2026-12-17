@@ -40,7 +40,7 @@ Alamein International University · CSE454 Advanced Software Engineering
 | --- | --- | --- | --- |
 | exercise-tracking-service (8101) | `IExerciseTracking` | Counts squats and jumping jacks from pose frames, gives form cues, pauses both counters when tracking is lost and discards partial repetitions. | [Display](http://localhost:8101/display/) |
 | membership-service (8102) | `IMembership` | Memberships with E.164 WhatsApp numbers, idempotent renewals and an ordered renewal feed. | [Console](http://localhost:8102/console/) |
-| session-service (8103) | `ISessionControl` | Health, readiness and metrics, with its schema in place. Its session-control operations are not part of the delivered slices. | `/docs` |
+| session-service (8103) | `ISessionControl` | Solo and 1v1 attempts with a fixed rule copy, one common active timer, a joint pause and confirmed resume, and an explicit final status sent to Scoring once. | [Session desk](http://localhost:8103/console/) |
 | notification-service (8104) | `INotifications` | Reminders 7, 3 and 1 days before expiry; cancels obsolete ones after a renewal and rechecks expiry before sending; follow-up from approved activity. | [Console](http://localhost:8104/console/) |
 | member-service (8105) | `IMemberProfile` | Kiosk registration with a private member code, profile correction, and the kiosk gateway for face enrollment. | [Kiosk](http://localhost:8105/kiosk/) |
 | recognition-service (8106) | `IRecognition` | Optional face enrollment with an encrypted reference, identification suggestions and withdrawal of agreement. | Kiosk |
@@ -133,7 +133,7 @@ python tests/smoke_foundation.py
 python tests/smoke_challenge_scoring.py
 ```
 
-- The other smoke suites are `smoke_members`, `smoke_tracking`, `smoke_membership`, `smoke_notifications` and `smoke_recognition`.
+- The other smoke suites are `smoke_members`, `smoke_tracking`, `smoke_membership`, `smoke_notifications`, `smoke_recognition` and `smoke_sessions`.
 - Java domain tests: `cd domain-java` then `mvn -B verify` (JDK 21).
 
 ### Kubernetes (Minikube)
@@ -152,7 +152,7 @@ python scripts/k8s_local.py status
 
 ```mermaid
 flowchart LR
-  push["Push or pull request"] --> verify["verify<br/>build 8 images<br/>Compose up<br/>7 smoke suites"]
+  push["Push or pull request"] --> verify["verify<br/>build 8 images<br/>Compose up<br/>8 smoke suites"]
   push --> quality["quality<br/>JUnit + JaCoCo<br/>pytest + coverage<br/>SonarQube quality gate"]
   verify --> publish["publish (main)<br/>push the tested images<br/>to GHCR"]
   quality --> publish
@@ -162,7 +162,7 @@ flowchart LR
 
 | Stage | Workflow / job | What happens |
 | --- | --- | --- |
-| Build and integration | `foundation.yml` → `verify` | Builds the eight images and starts them with PostgreSQL in an isolated Compose project. Runs the smoke suites (contracts, members, tracking, membership, notifications, recognition, challenges and scoring) and keeps the evidence as an artifact. |
+| Build and integration | `foundation.yml` → `verify` | Builds the eight images and starts them with PostgreSQL in an isolated Compose project. Runs the smoke suites (contracts, members, tracking, membership, notifications, recognition, challenges and scoring, sessions) and keeps the evidence as an artifact. |
 | Unit tests and quality | `foundation.yml` → `quality` | Java tests with the JaCoCo gate and pytest with coverage. Analyzes both projects in a temporary SonarQube server and fails on a red quality gate. |
 | Publish | `foundation.yml` → `publish` | Only on `main`, and only after both jobs pass. Pushes the exact tested images to GHCR, tagged with the commit SHA. |
 | Deploy | `deploy-ec2.yml` | Starts after a successful CI run on `main` and waits for approval of the `production` environment. Copies the runtime files over SSH, pulls the images on EC2, restarts Compose and smoke-tests every service. |
