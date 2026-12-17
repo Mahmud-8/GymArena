@@ -25,6 +25,7 @@ from domain.models import (  # noqa: E402
     AuthContext, CodeAllocationUnavailable, MemberProfile, MemberRegistered, Registration,
     RegistrationConflict, StaleProfile, new_member_code, normalize_code,
 )
+from infrastructure.recognition import RecognitionClient, RecognitionFailure  # noqa: E402
 from infrastructure.repository import SqlMemberStore  # noqa: E402
 from infrastructure.security import COOKIE, MemberConfirmation, b64  # noqa: E402
 
@@ -440,3 +441,130 @@ def test_TC_MBR_30_startup_migration_is_additive_and_serialized():
     assert "pg_advisory_xact_lock" in lock
     assert "CREATE TABLE IF NOT EXISTS member_registration_requests" in migration
     assert "DROP" not in migration.upper()
+
+
+# ---------------------------------------------------------------- US-22 face gateway
+
+class FakeRecognition:
+    """Records what member-service forwards to recognition-service."""
+
+    def __init__(self):
+        self.calls, self.suggest = [], None
+
+    def _view(self, member_id, status):
+        return {"member_id": str(member_id), "status": status, "agreed_at": None, "withdrawn_at": None}
+
+    def status(self, token, member_id):
+        self.calls.append(("status", token, member_id))
+        return self._view(member_id, "NOT_ENROLLED")
+
+    def enroll(self, token, member_id, agreed):
+        self.calls.append(("enroll", token, member_id, agreed))
+        return self._view(member_id, "ENROLLED")
+
+    def withdraw(self, token, member_id):
+        self.calls.append(("withdraw", token, member_id))
+        if token == "":
+            raise RecognitionFailure(401, "Confirm your member session to manage face recognition.")
+        return self._view(member_id, "WITHDRAWN")
+
+    def identify(self, label):
+        self.calls.append(("identify", label))
+        return {"suggested": self.suggest is not None, "member_id": str(self.suggest) if self.suggest else None}
+
+
+@pytest.fixture
+def face(api, monkeypatch):
+    http, memory = api
+    fake = FakeRecognition()
+    for name in ("status", "enroll", "withdraw", "identify"):
+        monkeypatch.setattr(MODULE.recognition_client, name, getattr(fake, name))
+    return http, memory, fake
+
+
+def test_TC_MBR_31_a_member_manages_their_own_face_enrollment_with_their_token(face):
+    """TC-MBR-31: status, enroll and withdraw forward the member's own confirmation token (US-22)."""
+    http, _, fake = face
+    session = register(http).json()
+    member = session["member"]["member_id"]
+    csrf = {"X-CSRF-Token": session["csrf_token"]}
+    assert http.get(f"/api/members/{member}/face-enrollment").json()["status"] == "NOT_ENROLLED"
+    assert http.post(f"/api/members/{member}/face-enrollment", json={"agreed": True}, headers=csrf).json()["status"] == "ENROLLED"
+    assert http.delete(f"/api/members/{member}/face-enrollment", headers=csrf).json()["status"] == "WITHDRAWN"
+    token = http.cookies.get(COOKIE)
+    assert [c[0] for c in fake.calls] == ["status", "enroll", "withdraw"] and all(c[1] == token for c in fake.calls)
+
+
+def test_TC_MBR_32_another_member_staff_or_a_missing_csrf_token_cannot_withdraw(face):
+    """TC-MBR-32: AC-22.3 is enforced at the kiosk gateway before recognition-service is called."""
+    http, _, fake = face
+    owner = register(http, "Owner Member").json()["member"]["member_id"]
+    other = register(http, "Other Member").json()
+    csrf = {"X-CSRF-Token": other["csrf_token"]}
+    assert http.delete(f"/api/members/{owner}/face-enrollment", headers=csrf).status_code == 403
+    assert http.delete(f"/api/members/{other['member']['member_id']}/face-enrollment").status_code == 403
+    staff = {"X-Staff-Key": STAFF_KEY}
+    assert http.delete(f"/api/members/{owner}/face-enrollment", headers=staff).status_code == 403
+    assert fake.calls == []
+
+
+def test_TC_MBR_33_a_face_suggests_only_a_first_name_and_the_code_still_works(face):
+    """TC-MBR-33: AC-22.1/22.2 at the kiosk: no suggestion after withdrawal, the member code stays valid."""
+    http, memory, fake = face
+    session = register(http, "Mohamed Soliman").json()
+    member = session["member"]
+    fake.suggest = UUID(member["member_id"])
+    assert http.post("/api/face-identifications", json={"sample_label": "x"}).json() == {
+        "suggested": True, "first_name": "Mohamed"}
+    fake.suggest = None
+    assert http.post("/api/face-identifications", json={"sample_label": "x"}).json() == {
+        "suggested": False, "first_name": None}
+    assert http.post("/api/member-access", json={"member_code": member["member_code"]}).status_code == 200
+
+
+def test_TC_MBR_34_recognition_errors_and_outages_reach_the_kiosk_as_clear_messages(face, monkeypatch):
+    """TC-MBR-34: recognition-service statuses pass through; an outage is a 503 with the code fallback."""
+    http, _, fake = face
+    session = register(http).json()
+    member = session["member"]["member_id"]
+
+    def failing(*_a):
+        raise RecognitionFailure(404, "There is no active face enrollment to withdraw.")
+    monkeypatch.setattr(MODULE.recognition_client, "withdraw", failing)
+    response = http.delete(f"/api/members/{member}/face-enrollment", headers={"X-CSRF-Token": session["csrf_token"]})
+    assert response.status_code == 404 and "no active face enrollment" in response.json()["detail"]
+
+
+def test_TC_MBR_35_the_recognition_client_sends_bearer_tokens_and_maps_failures():
+    """TC-MBR-35: the HTTP client forwards the token, uses the member ID as the simulated face and maps errors."""
+    import io as _io
+    import json as _json
+    import urllib.error as _error
+    seen = []
+
+    def opener(answer):
+        def fake(request, timeout):
+            seen.append((request.get_method(), request.full_url, request.headers.get("Authorization"), request.data))
+            if isinstance(answer, Exception):
+                raise answer
+            return _io.BytesIO(_json.dumps(answer).encode())
+        return fake
+
+    member = uuid4()
+    client = RecognitionClient("http://rec/", opener({"status": "ENROLLED"}))
+    client.status("tok", member)
+    client.enroll("tok", member, True)
+    client.withdraw("tok", member)
+    client.identify("label")
+    assert [s[0] for s in seen] == ["GET", "POST", "DELETE", "POST"] and seen[0][2] == "Bearer tok"
+    assert _json.loads(seen[1][3]) == {"agreed": True, "sample_label": str(member)} and seen[3][2] is None
+    body = _io.BytesIO(b'{"detail": "denied"}')
+    with pytest.raises(RecognitionFailure) as failure:
+        RecognitionClient("http://rec", opener(_error.HTTPError("u", 403, "x", {}, body))).withdraw("t", member)
+    assert failure.value.status == 403 and failure.value.detail == "denied"
+    with pytest.raises(RecognitionFailure) as failure:
+        RecognitionClient("http://rec", opener(_error.HTTPError("u", 500, "x", {}, _io.BytesIO(b"oops")))).identify("l")
+    assert failure.value.detail == "Face recognition is unavailable."
+    with pytest.raises(RecognitionFailure) as failure:
+        RecognitionClient("http://rec", opener(OSError("down"))).identify("l")
+    assert failure.value.status == 503 and "member code still works" in failure.value.detail

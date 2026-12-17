@@ -3,8 +3,9 @@ import { api, ApiError, type Details, type Member, type Session } from './api';
 import { AccessForm } from './AccessForm';
 import { ProfileForm } from './ProfileForm';
 import { MemberCard } from './MemberCard';
+import { FaceCheck } from './FaceCheck';
 
-type View = 'welcome' | 'register' | 'access' | 'profile' | 'edit';
+type View = 'welcome' | 'register' | 'access' | 'face' | 'profile' | 'edit';
 
 export default function App() {
   const [view, setView] = useState<View>('welcome');
@@ -80,10 +81,11 @@ export default function App() {
         <div className="breadcrumb">GYMARENA <span>/</span> {view === 'welcome' ? 'WELCOME' : view === 'register' ? 'NEW MEMBER' : 'MEMBER PROFILE'}</div>
         {notice && <div role="status" className="notice">{notice}</div>}
         {loading ? <p className="lead" role="status">Getting the kiosk ready…</p> : <>
-          {view === 'welcome' && <section className="form-panel"><p className="eyebrow">YOUR ARENA STARTS HERE</p><h1>One profile.<br />Every visit.</h1><p className="lead">Make yourself at home. Create your member profile or pick up where you left off.</p><div className="choice-stack"><button className="choice-card new-member" onClick={() => setView('register')}><span className="choice-number">01</span><span><strong>First time here?</strong><small>Create your profile and get your private member code.</small></span><span className="choice-arrow" aria-hidden="true">↗</span></button><button className="choice-card" onClick={() => setView('access')}><span className="choice-number">02</span><span><strong>Welcome back.</strong><small>Use your member code to open your profile.</small></span><span className="choice-arrow" aria-hidden="true">↗</span></button></div><p className="privacy-note">Your profile stays yours. Always sign out before the next person uses the kiosk.</p></section>}
+          {view === 'welcome' && <section className="form-panel"><p className="eyebrow">YOUR ARENA STARTS HERE</p><h1>One profile.<br />Every visit.</h1><p className="lead">Make yourself at home. Create your member profile or pick up where you left off.</p><div className="choice-stack"><button className="choice-card new-member" onClick={() => setView('register')}><span className="choice-number">01</span><span><strong>First time here?</strong><small>Create your profile and get your private member code.</small></span><span className="choice-arrow" aria-hidden="true">↗</span></button><button className="choice-card" onClick={() => setView('access')}><span className="choice-number">02</span><span><strong>Welcome back.</strong><small>Use your member code to open your profile.</small></span><span className="choice-arrow" aria-hidden="true">↗</span></button><button className="choice-card" onClick={() => setView('face')}><span className="choice-number">03</span><span><strong>Enrolled your face?</strong><small>Let the camera suggest your profile, then confirm with your code.</small></span><span className="choice-arrow" aria-hidden="true">↗</span></button></div><p className="privacy-note">Your profile stays yours. Always sign out before the next person uses the kiosk.</p></section>}
           {view === 'register' && <ProfileForm onSave={register} onBack={() => setView('welcome')} />}
+          {view === 'face' && <FaceCheck onUseCode={() => setView('access')} onBack={() => setView('welcome')} />}
           {view === 'access' && <AccessForm onAccess={access} onBack={() => setView('welcome')} />}
-          {view === 'profile' && session && <MemberCard key={session.member.member_id} member={session.member} created={created} onEdit={() => setView('edit')} onLeave={() => void leave()} />}
+          {view === 'profile' && session && <MemberCard key={session.member.member_id} member={session.member} csrf={session.csrf_token} created={created} onEdit={() => setView('edit')} onLeave={() => void leave()} />}
           {view === 'edit' && session && <ProfileForm key={session.member.updated_at} initial={session.member} editing onSave={correct} onBack={() => setView('profile')} />}
         </>}
         <footer className="content-footer"><span>MEMBER REGISTRATION &amp; PROFILE</span><span>MADE FOR YOUR NEXT VISIT ↗</span></footer>
