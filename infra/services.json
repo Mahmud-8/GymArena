@@ -96,7 +96,9 @@
     },
     "external_interfaces": [
       "IWhatsAppGateway"
-    ]
+    ],
+    "implemented_operations": ["schedule", "jobs", "apply_renewal", "sync_renewals", "release_due", "follow_up_status", "send_follow_up", "messages"],
+    "implemented_http_paths": ["/api/notifications/reminders/{member_id}", "/api/notifications/renewal-events", "/api/notifications/renewal-feed/sync", "/api/notifications/reminder-runs", "/api/notifications/members/{member_id}/follow-up-status", "/api/notifications/members/{member_id}/follow-ups", "/api/notifications/members/{member_id}/messages"]
   },
   {
     "id": "member",
