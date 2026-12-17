@@ -62,8 +62,16 @@ def configmap_from_files(name, namespace, files):
 
 
 def secret(name, namespace, values):
+    """Create the Secret with random values; on an existing one keep every value and add only missing keys."""
     if exists("secret", name, namespace):
-        print(f"secret {namespace}/{name} already exists; keeping its values")
+        current = json.loads(kubectl("get", "secret", name, "-n", namespace, "-o", "json", capture=True).stdout)
+        missing = {k: v for k, v in values.items() if k not in current.get("data", {})}
+        if not missing:
+            print(f"secret {namespace}/{name} already exists; keeping its values")
+            return
+        patch = {"data": {k: base64.b64encode(v.encode()).decode() for k, v in missing.items()}}
+        kubectl("patch", "secret", name, "-n", namespace, "--type=merge", "-p", json.dumps(patch))
+        print(f"secret {namespace}/{name}: added {', '.join(sorted(missing))}; existing values kept")
         return
     data = {k: base64.b64encode(v.encode()).decode() for k, v in values.items()}
     apply_yaml(json.dumps({"apiVersion": "v1", "kind": "Secret", "type": "Opaque",
