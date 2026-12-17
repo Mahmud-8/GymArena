@@ -1,4 +1,4 @@
-# Member Profiles and Measurements
+# Member Management
 
 Owner: Mohamed Soliman ([@xchan404](https://github.com/xchan404))
 
@@ -10,7 +10,7 @@ Assigned branch: `feature/member-service`
 
 The Docker foundation now runs this service as its own FastAPI process. It exposes `/`, `/health/live`, `/health/ready` and `/openapi.json`. Readiness checks the owned PostgreSQL database, expected tables and views.
 
-US-17/GYM-17 and US-18/GYM-18 now implement validated registration, reusable
+Interface: `IMemberProfile`. US-17/GYM-17 and US-18/GYM-18 now implement validated registration, reusable
 private codes, member confirmation and protected profile correction. The built
 React kiosk is at <http://localhost:8105/kiosk/>. Full interface completion,
 scale readings, scoring, tracking and messaging remain planned. See

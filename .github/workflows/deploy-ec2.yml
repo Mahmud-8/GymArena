@@ -1,0 +1,93 @@
+name: Deploy to AWS EC2
+
+# PM3: automated deployment to AWS EC2 after the images are built, tested and pushed to GHCR.
+# The job runs in the "production" environment, which has required reviewers: GitHub pauses
+# the run with "Review deployments" until a reviewer approves it (the manual approval step).
+#
+# Repository configuration (Settings -> Environments -> production, and Secrets and variables):
+#   secret   EC2_SSH_KEY      private key of the EC2 key pair (PEM)
+#   variable EC2_HOST         public DNS name or IP of the instance
+#   variable EC2_USER         SSH user (ubuntu for Ubuntu AMIs)
+
+on:
+  workflow_run:
+    workflows: [GymArena Foundation CI and GHCR]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: GHCR tag to deploy (latest or sha-<full commit>)
+        required: true
+        default: latest
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-ec2-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy tested images to EC2
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: http://${{ vars.EC2_HOST }}:8103/
+    env:
+      IMAGE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.image_tag || format('sha-{0}', github.event.workflow_run.head_sha) }}
+      EC2_HOST: ${{ vars.EC2_HOST }}
+      EC2_USER: ${{ vars.EC2_USER || 'ubuntu' }}
+    steps:
+      - name: Check out the revision that CI published
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Package the runtime files the EC2 host needs
+        run: |
+          tar -czf gymarena-deploy.tgz compose.yaml deploy/ec2/compose.ec2.yaml \
+            infra/bootstrap_credentials.py infra/postgres-init.sh services/*/db/*.sql
+          echo "Deploying image tag: $IMAGE_TAG" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Configure SSH to the instance
+        env:
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          test -n "$EC2_HOST" && test -n "$EC2_SSH_KEY" || { echo "::error::EC2_HOST or EC2_SSH_KEY is not configured"; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/ec2.pem
+          chmod 600 ~/.ssh/ec2.pem
+          ssh-keyscan -T 15 -H "$EC2_HOST" >> ~/.ssh/known_hosts
+
+      - name: Copy the bundle and start the new images
+        run: |
+          SSH="ssh -i $HOME/.ssh/ec2.pem -o BatchMode=yes $EC2_USER@$EC2_HOST"
+          scp -i ~/.ssh/ec2.pem -o BatchMode=yes gymarena-deploy.tgz "$EC2_USER@$EC2_HOST:/tmp/gymarena-deploy.tgz"
+          $SSH "IMAGE_TAG='$IMAGE_TAG' bash -s" <<'REMOTE'
+          set -euo pipefail
+          mkdir -p ~/gymarena && cd ~/gymarena
+          tar -xzf /tmp/gymarena-deploy.tgz && rm /tmp/gymarena-deploy.tgz
+          cp deploy/ec2/compose.ec2.yaml compose.ec2.yaml
+          export GYMARENA_BIND_ADDRESS=0.0.0.0
+          docker compose -f compose.yaml -f compose.ec2.yaml pull --quiet
+          docker compose -f compose.yaml -f compose.ec2.yaml up -d --remove-orphans --wait --wait-timeout 240
+          docker compose -f compose.yaml -f compose.ec2.yaml ps
+          docker image prune -f >/dev/null
+          REMOTE
+
+      - name: Smoke test every service on the instance
+        run: |
+          for port in 8101 8102 8103 8104 8105 8106 8107 8108; do
+            body=$(curl -fsS --retry 5 --retry-delay 3 "http://$EC2_HOST:$port/health/ready")
+            echo "$port $body"
+            echo "- \`$port\` $body" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Remove the key from the runner
+        if: always()
+        run: rm -f ~/.ssh/ec2.pem
