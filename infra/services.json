@@ -40,7 +40,9 @@
     "dependencies": {
       "IMemberProfile": "http://member-service:8000"
     },
-    "external_interfaces": []
+    "external_interfaces": [],
+    "implemented_operations": ["record", "current", "renew", "renewals"],
+    "implemented_http_paths": ["/api/memberships", "/api/memberships/{member_id}", "/api/memberships/{member_id}/renewals", "/api/membership-renewals"]
   },
   {
     "id": "session",

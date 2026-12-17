@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GymArena membership desk</title>
+<style>
+  :root { --ink:#14213d; --muted:#5b6474; --line:#d9dee7; --accent:#0f766e; --bg:#f6f7fb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.45 system-ui, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:18px 28px; background:#fff; border-bottom:1px solid var(--line); }
+  h1 { font-size:22px; margin:0; } h2 { font-size:18px; margin:0 0 12px; }
+  .meta { color:var(--muted); font-size:14px; }
+  main { padding:22px 28px; display:grid; gap:20px; grid-template-columns:repeat(auto-fit, minmax(380px, 1fr)); }
+  section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px 20px; }
+  label { display:block; font-size:14px; color:var(--muted); margin:8px 0 2px; }
+  input { font:inherit; width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:8px; }
+  button { font:inherit; font-size:14px; padding:8px 12px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; margin-top:12px; }
+  button.secondary { background:#fff; color:var(--accent); }
+  dl { display:grid; grid-template-columns:140px 1fr; gap:4px 12px; margin:0; }
+  dt { color:var(--muted); } dd { margin:0; font-weight:600; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
+  .error { color:#b91c1c; min-height:22px; margin-top:8px; }
+</style>
+</head>
+<body>
+<header><h1>GymArena membership desk <span class="meta">Membership Management</span></h1></header>
+<main>
+  <section>
+    <h2>Record a membership</h2>
+    <label for="member">Member ID</label><input id="member">
+    <label for="start">Start date</label><input id="start" type="date">
+    <label for="expiry">Expiry date</label><input id="expiry" type="date">
+    <label for="phone">WhatsApp number</label><input id="phone" value="+201001234567">
+    <button id="record">Record membership</button>
+    <div class="error" id="record-error"></div>
+  </section>
+  <section>
+    <h2>Current membership</h2>
+    <dl id="current"><dt>Member</dt><dd>-</dd></dl>
+    <label for="revised">Renew until</label><input id="revised" type="date">
+    <button id="renew">Renew membership</button>
+    <button id="reload" class="secondary">Reload</button>
+    <div class="error" id="renew-error"></div>
+  </section>
+  <section style="grid-column:1/-1">
+    <h2>Renewal feed <span class="meta">(read by Notification Management)</span></h2>
+    <table><thead><tr><th>#</th><th>Member</th><th>Previous expiry</th><th>Revised expiry</th><th>Event</th></tr></thead><tbody id="feed"></tbody></table>
+  </section>
+</main>
+<script>
+const STAFF = '00000000-0000-4000-8000-00000000d35c';   // demo desk identity recorded with each renewal
+const $ = (id) => document.getElementById(id);
+const iso = (d) => d.toISOString().slice(0, 10);
+const plusDays = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
+let current = null;
+async function api(path, body) {
+  const response = await fetch('/api' + path, {
+    method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.detail || response.statusText);
+  return data;
+}
+function show(m) {
+  current = m;
+  $('current').innerHTML = [['Member', m.member_id.slice(0, 8)], ['Status', m.status], ['Start', m.start_date],
+    ['Expiry', m.expiry_date], ['WhatsApp', m.whatsapp_number], ['Version', m.version]]
+    .map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  $('revised').value = plusDays(m.expiry_date, 30);
+}
+async function feed() {
+  const data = await api('/membership-renewals?after=0&limit=50');
+  $('feed').innerHTML = data.events.reverse().map((e) =>
+    `<tr><td>${e.sequence}</td><td>${e.member_id.slice(0, 8)}</td><td>${e.previous_expiry}</td><td>${e.revised_expiry}</td><td>${e.event_id.slice(0, 8)}</td></tr>`).join('');
+}
+$('member').value = crypto.randomUUID();
+const today = iso(new Date());
+$('start').value = plusDays(today, -23);
+$('expiry').value = plusDays(today, 7);
+$('record').onclick = async () => {
+  $('record-error').textContent = '';
+  try {
+    show(await api('/memberships', { member_id: $('member').value.trim(), start_date: $('start').value,
+      expiry_date: $('expiry').value, whatsapp_number: $('phone').value }));
+  } catch (e) { $('record-error').textContent = e.message; }
+};
+$('renew').onclick = async () => {
+  $('renew-error').textContent = '';
+  if (!current) return ($('renew-error').textContent = 'Record or load a membership first.');
+  try {
+    const r = await api(`/memberships/${current.member_id}/renewals`, { renewal_id: crypto.randomUUID(),
+      previous_expiry: current.expiry_date, revised_expiry: $('revised').value, recorded_by: STAFF });
+    show(r.membership); await feed();
+  } catch (e) { $('renew-error').textContent = e.message; }
+};
+$('reload').onclick = async () => {
+  try { show(await api('/memberships/' + $('member').value.trim())); await feed(); }
+  catch (e) { $('renew-error').textContent = e.message; }
+};
+feed();
+</script>
+</body>
+</html>
