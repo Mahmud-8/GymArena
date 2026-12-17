@@ -61,10 +61,8 @@ public class OutcomeScoringProcessor {
             return Integer.compare(a.repetitions(), b.repetitions());
         }
         if (a.targetReachedAfter() == null || b.targetReachedAfter() == null) {
-            if (a.targetReachedAfter() == b.targetReachedAfter()) {
-                return 0;
-            }
-            return a.targetReachedAfter() != null ? 1 : -1;
+            // Reaching the target beats not reaching it; neither reaching it is a tie.
+            return Boolean.compare(a.targetReachedAfter() != null, b.targetReachedAfter() != null);
         }
         return b.targetReachedAfter().compareTo(a.targetReachedAfter());
     }
