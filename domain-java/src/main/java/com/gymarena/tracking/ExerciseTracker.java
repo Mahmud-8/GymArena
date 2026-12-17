@@ -16,6 +16,7 @@ public class ExerciseTracker {
     private final IRepetitionSink repetitionSink;
     private boolean active;
     private boolean reliable = true;
+    private boolean attributionCertain = true;
 
     public ExerciseTracker(String sessionId, IExerciseCycle cycle, RepetitionCounter counter,
                            ReliabilityMonitor monitor, ISessionNotifier sessionNotifier,
@@ -39,8 +40,29 @@ public class ExerciseTracker {
         counter.discardPartialCycle();
     }
 
+    /**
+     * AC-03.2: the two participants exchanged positions, so this position's member is no longer
+     * certain. The unfinished cycle is dropped and Session Management is told once; no frame is
+     * counted until the assignments are confirmed again.
+     */
+    public void onPositionsExchanged() {
+        if (attributionCertain) {
+            attributionCertain = false;
+            counter.discardPartialCycle();
+            sessionNotifier.attributionUncertain(sessionId, counter.getPosition());
+        }
+    }
+
+    /** Session Management confirmed who stands at this position again (FR-06.3). */
+    public void confirmAttribution() {
+        attributionCertain = true;
+    }
+
     /** Message 1: one pose frame for this participant. */
     public void onFrame(PoseFrame frame) {
+        if (!attributionCertain) {
+            return;                                                            // AC-03.2: never guess
+        }
         boolean nowReliable = monitor.isReliable(frame);                       // 1.1
         if (!nowReliable) {
             if (reliable) {
@@ -66,6 +88,6 @@ public class ExerciseTracker {
     }
 
     public boolean isActive() { return active; }
-    public boolean isReliable() { return reliable; }
+    public boolean isReliable() { return reliable && attributionCertain; }
     public int getAcceptedRepetitions() { return counter.getAcceptedRepetitions(); }
 }
