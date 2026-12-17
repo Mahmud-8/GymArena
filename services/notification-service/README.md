@@ -2,20 +2,14 @@
 
 Owner: Ahmed Ebrahim ([@AhmedEbrahem25](https://github.com/AhmedEbrahem25))
 
-Requirements: FR-07, FR-08
+Interface: `INotifications`
 
-Schedule and cancel expiry reminders, prevent duplicates, deliver approved follow-up and retain provider acknowledgements.
+Requirements: FR-07, FR-08 (stories US-14/GYM-24 and US-16/GYM-48)
 
-Assigned branch: `feature/notification-service`
+Schedules WhatsApp renewal reminders, cancels obsolete ones after a renewal, rechecks the current expiry before sending, and sends follow-up based only on approved challenge activity.
 
-The Docker foundation now runs this service as its own FastAPI process. It exposes `/`, `/health/live`, `/health/ready` and `/openapi.json`. Readiness checks the owned PostgreSQL database, expected tables and views.
-
-The `INotifications` business operations remain planned. No registration, scoring, tracking, messaging or hardware behavior is implied by a healthy foundation.
-
-- Entry point: `api/routes.py`
-- Build: `Dockerfile` with dependency and non-root runtime stages
-- Initial schema: `db/001_initial.sql`
-- Local URL: http://localhost:8104
-- Start all services from the repository root: `docker compose up`
-
-See [Docker setup](../../docs/docker-foundation.md) for checks and data ownership.
+- Entry point: `api/routes.py`. Layers: `domain/` (rules), `application/` (use cases), `infrastructure/` (PostgreSQL, the Membership and Score HTTP readers, the WhatsApp gateway adapter).
+- Schema: `db/001_initial.sql`, plus `db/002_reminder_defaults.sql`, which seeds the default policy (10:00 Africa/Cairo; 7, 3 and 1 days before expiry).
+- Notification console: http://localhost:8104/console/
+- API reference: http://localhost:8104/docs
+- See [notifications](../../docs/notifications.md) for the rules, the API and the checks.
