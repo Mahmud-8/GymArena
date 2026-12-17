@@ -49,6 +49,8 @@ jobs:
         run: python tests/smoke_recognition.py --report ci-evidence/recognition.json
       - name: Verify approved challenges, single scoring and follow-up
         run: python tests/smoke_challenge_scoring.py --report ci-evidence/challenge-scoring.json
+      - name: Verify solo and 1v1 sessions, joint pause and final status
+        run: python tests/smoke_sessions.py --report ci-evidence/sessions.json
       - name: Export the exact tested images
         if: github.event_name != 'pull_request'
         run: python scripts/ci_images.py export --directory ci-images

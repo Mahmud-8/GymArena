@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GymArena session desk</title>
+<style>
+  :root { --ink:#14213d; --muted:#5b6474; --line:#d9dee7; --accent:#0f766e; --warn:#b45309; --bad:#b91c1c; --bg:#f6f7fb; }
+  * { box-sizing:border-box; } body { margin:0; font:16px/1.45 system-ui, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:18px 28px; background:#fff; border-bottom:1px solid var(--line); display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  h1 { font-size:22px; margin:0 auto 0 0; } h2 { font-size:18px; margin:0 0 10px; } .meta { color:var(--muted); font-size:14px; }
+  main { padding:22px 28px; display:grid; gap:20px; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); }
+  section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px 20px; }
+  label { font-size:13px; color:var(--muted); display:block; margin-top:6px; }
+  input, select { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:8px; width:100%; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  button { font:inherit; font-size:14px; padding:8px 12px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; margin:10px 6px 0 0; }
+  button.secondary { background:#fff; color:var(--accent); } button.warn { border-color:var(--warn); background:var(--warn); }
+  button:disabled { opacity:.45; cursor:default; }
+  .pill { display:inline-block; padding:4px 12px; border-radius:999px; font-size:14px; font-weight:600; background:#e5e7eb; }
+  .pill.ACTIVE { background:#d1fae5; color:#065f46; } .pill.PAUSED { background:#fef3c7; color:#92400e; }
+  .pill.VALID_COMPLETED { background:#dbeafe; color:#1e40af; } .pill.STOPPED, .pill.INCOMPLETE { background:#fee2e2; color:#991b1b; }
+  .players { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:10px; }
+  .player { border:1px solid var(--line); border-radius:10px; padding:10px 12px; } .count { font-size:40px; font-weight:700; }
+  .timer { font-size:30px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .result { margin-top:12px; padding:12px; border-radius:8px; background:#eef6f5; min-height:48px; white-space:pre-line; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<header><h1>GymArena session desk <span class="meta">Session Management</span></h1>
+  <span id="status" class="pill">No session</span>
+  <div class="timer" id="timer">0.0 s</div>
+</header>
+<main>
+  <section>
+    <h2>Create an attempt</h2>
+    <div class="two">
+      <div><label for="mode">Mode</label><select id="mode"><option value="LOCAL_1V1">1v1 on one camera</option><option value="SOLO">Solo</option></select></div>
+      <div><label for="ranked">Selection</label><select id="ranked"><option value="true">Ranked</option><option value="false">Practice</option></select></div>
+    </div>
+    <label for="exercise">Exercise</label><select id="exercise"><option>SQUAT</option><option>JUMPING_JACK</option></select>
+    <div class="two">
+      <div><label for="m1">Position 1 member ID</label><input id="m1"><label for="n1">Name</label><input id="n1" value="Ahmed"></div>
+      <div id="p2"><label for="m2">Position 2 member ID</label><input id="m2"><label for="n2">Name</label><input id="n2" value="Hegazy"></div>
+    </div>
+    <p class="meta">Each member needs a trainer-approved level (challenge desk on port 8107). The session copies their next approved rule, so later rule edits do not change it.</p>
+    <button id="create">Create session</button>
+    <div class="result" id="created">-</div>
+  </section>
+  <section>
+    <h2>Live attempt</h2>
+    <div class="meta" id="rule">-</div>
+    <div class="players" id="players"></div>
+    <div>
+      <button id="start">Start</button>
+      <button id="pause" class="secondary">Pause: tracking lost</button>
+      <label style="display:inline-flex;gap:6px;align-items:center;margin-left:4px"><input type="checkbox" id="confirmed" style="width:auto"> Assignments confirmed</label>
+      <button id="resume" class="secondary">Resume</button>
+      <button id="finish" class="secondary">Finish</button>
+    </div>
+    <div>
+      <button id="discomfort" class="warn">Stop: discomfort</button>
+      <button id="close" class="warn">Close as incomplete</button>
+      <button id="recover" class="secondary">Kiosk restarted</button>
+    </div>
+    <p class="meta">Send pose frames from the <a id="display" href="#" target="_blank">tracking display</a> for this session.</p>
+    <div class="result" id="outcome">-</div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let session = new URLSearchParams(location.search).get('session'), view = null;
+async function api(path, body) {
+  const r = await fetch('/api' + path, { method: body === undefined ? 'GET' : 'POST', headers: { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body) });
+  const data = await r.json(); if (!r.ok) throw new Error(data.detail || r.statusText); return data;
+}
+const say = (text) => { $('outcome').textContent = text; };
+function render(v) {
+  view = v; session = v.session_id;
+  $('status').textContent = v.status; $('status').className = 'pill ' + v.status;
+  $('timer').textContent = (v.active_ms / 1000).toFixed(1) + ' s of ' + v.rule.active_limit_ms / 1000 + ' s';
+  $('rule').textContent = `${v.mode} · ${v.ranked ? 'ranked' : 'practice'} · ${v.rule.exercise} level ${v.rule.level} · target ${v.rule.target_repetitions} · ${v.rule.winner_rule}`;
+  $('players').replaceChildren(...v.participants.map((p) => { const d = document.createElement('div'); d.className = 'player';
+    d.innerHTML = '<div class="meta"></div><div class="count"></div><div class="meta"></div>';
+    d.children[0].textContent = 'Position ' + p.position + ' · ' + p.display_name;
+    d.children[1].textContent = p.accepted_count + ' / ' + v.rule.target_repetitions;
+    d.children[2].textContent = p.target_reached_after_ms == null ? 'target not reached' : 'target at ' + (p.target_reached_after_ms / 1000).toFixed(1) + ' s';
+    return d; }));
+  const live = v.status === 'ACTIVE' || v.status === 'PAUSED';
+  $('start').disabled = v.status !== 'CREATED'; $('pause').disabled = v.status !== 'ACTIVE';
+  $('resume').disabled = v.status !== 'PAUSED'; $('finish').disabled = v.status !== 'ACTIVE';
+  $('discomfort').disabled = !live; $('close').disabled = v.status !== 'PAUSED';
+  $('display').href = location.protocol + '//' + location.hostname + ':8101/display/?session=' + v.session_id;
+  history.replaceState(null, '', '?session=' + v.session_id);
+  if (['VALID_COMPLETED', 'STOPPED', 'INCOMPLETE'].includes(v.status)) showOutcome();
+}
+async function showOutcome() {
+  const o = await api('/sessions/' + session + '/outcome');
+  say(`${o.status} · valid: ${o.valid} · active ${(o.active_ms / 1000).toFixed(1)} s` +
+      (o.interruption_reason ? ` · reason ${o.interruption_reason}` : '') +
+      (o.stop_reported_by ? ` (reported by ${o.stop_reported_by.toLowerCase()})` : '') + '\n' +
+      o.participants.map((p) => `${p.display_name}: ${p.repetitions} reps`).join(' · ') + '\n' +
+      (o.scored ? 'Score Management result: ' + o.score_result : 'Waiting for Score Management'));
+}
+const act = (path, body) => async () => { try { render(await api('/sessions/' + session + path, body)); } catch (e) { say(e.message); } };
+$('mode').onchange = () => { $('p2').style.visibility = $('mode').value === 'SOLO' ? 'hidden' : 'visible'; };
+$('create').onclick = async () => {
+  const people = [{ member_id: $('m1').value.trim(), display_name: $('n1').value.trim(), position: 1 }];
+  if ($('mode').value === 'LOCAL_1V1') people.push({ member_id: $('m2').value.trim(), display_name: $('n2').value.trim(), position: 2 });
+  try { const v = await api('/sessions', { mode: $('mode').value, ranked: $('ranked').value === 'true', exercise: $('exercise').value, participants: people });
+    $('created').textContent = 'Session ' + v.session_id + ' created with rule version ' + v.rule.rule_version_id.slice(0, 8) + '.'; say('-'); render(v);
+  } catch (e) { $('created').textContent = e.message; }
+};
+$('start').onclick = act('/start', {});
+$('pause').onclick = act('/pause', { reason: 'TRACKING_LOST', position: null });
+$('resume').onclick = () => act('/resume', { assignments_confirmed: $('confirmed').checked, confirmed_by: 'TRAINER' })();
+$('finish').onclick = act('/finish', {});
+$('discomfort').onclick = act('/discomfort', { reported_by: 'TRAINER', position: null });
+$('close').onclick = act('/close', { reason: 'TRACKING_UNRESOLVED' });
+$('recover').onclick = async () => { try { const r = await api('/session-recovery', {}); say(r.closed.length + ' live session(s) closed as INCOMPLETE.');
+  if (session) render(await api('/sessions/' + session)); } catch (e) { say(e.message); } };
+$('m1').value = new URLSearchParams(location.search).get('m1') || ''; $('m2').value = new URLSearchParams(location.search).get('m2') || '';
+setInterval(async () => { if (view && view.status === 'ACTIVE') { try { render(await api('/sessions/' + session + '/progress', {})); } catch (e) { say(e.message); } } }, 1000);
+if (session) api('/sessions/' + session).then(render).catch((e) => say(e.message));
+</script>
+</body>
+</html>
