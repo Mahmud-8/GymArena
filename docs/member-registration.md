@@ -101,9 +101,10 @@ stage and the five `/api` paths listed in `infra/services.json`.
 ## Kubernetes
 
 `scripts/gen_k8s.py` gives member-service a projected `credentials` volume:
-the database password plus `session_key` and `staff_key` from the
+the database password plus `session_key`, `staff_key` and `feed_key` from the
 `gymarena-member-keys` Secret, which `python scripts/k8s_local.py up` creates with
-random values (never committed). The kiosk is then reachable through
+random values (never committed). scoring-service mounts only `feed_key` (as
+`member_feed_key`), which reads the registration feed and nothing else. The kiosk is then reachable through
 `kubectl -n gymarena port-forward svc/member-service 8105:8000` at
 <http://localhost:8105/kiosk/>.
 

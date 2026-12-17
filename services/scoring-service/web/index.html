@@ -19,7 +19,7 @@
 </style>
 </head>
 <body>
-<header><h1>GymArena scores <span class="meta">Score Management</span></h1></header>
+<header><h1>GymArena scores <span class="meta">Score Management</span></h1> <a href="board.html" target="_blank">Open the shared board</a></header>
 <main>
   <section>
     <h2>Record a 1v1 outcome</h2>
@@ -34,6 +34,20 @@
   <section>
     <h2>Leaderboard</h2>
     <table><thead><tr><th>#</th><th>Member</th><th>Points</th></tr></thead><tbody id="board"></tbody></table>
+    <h2 style="margin-top:18px">Comparable ranking</h2>
+    <p class="meta">One exercise and level, from ranked valid results only. Equal points share a position.</p>
+    <select id="rex" style="width:auto"><option>SQUAT</option><option>JUMPING_JACK</option></select>
+    <select id="rlevel" style="width:auto"><option>1</option><option selected>2</option><option>3</option></select>
+    <button id="rank" class="secondary">Show ranking</button>
+    <table><thead><tr><th>#</th><th>Member</th><th>Points</th></tr></thead><tbody id="ranking"></tbody></table>
+  </section>
+  <section>
+    <h2>Manager participation overview</h2>
+    <p class="meta">Needs authorized manager access: Member Management confirms the staff key.</p>
+    <label for="staff">Staff key</label><input id="staff" type="password" autocomplete="off">
+    <button id="overview" class="secondary">Open the overview</button>
+    <div class="result" id="denied" hidden></div>
+    <table><thead><tr><th>Member</th><th>Approved attempts</th><th>Points</th></tr></thead><tbody id="participation"></tbody></table>
   </section>
 </main>
 <script>
@@ -72,6 +86,16 @@ $('send').onclick = () => { last = { session_id: crypto.randomUUID(), status: $(
   winner_rule: $('rule').value, exercise: 'SQUAT', challenge_level: 2, rule_version_id: RULE,
   participants: [participant($('a').value), participant($('b').value)] }; deliver(last); };
 $('again').onclick = () => { if (last) deliver(last); };
+const rows = (target, list, fields) => $(target).replaceChildren(...list.map((r) => { const tr = document.createElement('tr');
+  for (const f of fields) { const td = document.createElement('td'); td.textContent = r[f]; tr.append(td); } return tr; }));
+$('rank').onclick = async () => rows('ranking', await api(`/rankings?exercise=${$('rex').value}&level=${$('rlevel').value}`),
+  ['position', 'display_name', 'points']);
+$('overview').onclick = async () => {
+  const r = await fetch('/api/scoring/participation', { headers: { 'X-Staff-Key': $('staff').value } });
+  const data = await r.json();
+  $('denied').hidden = r.ok; $('denied').textContent = r.ok ? '' : data.detail;
+  rows('participation', r.ok ? data.members : [], ['display_name', 'approved_attempts', 'points']);
+};
 board();
 </script>
 </body>

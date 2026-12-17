@@ -167,7 +167,7 @@ class MemberProfileApi:
         return profile
 
     def registered(self, after, limit, context):
-        if context.role != "staff":
+        if context.role not in ("staff", "feed"):
             raise HTTPException(403, "The registration feed requires authorized staff access.")
         batch = self.registration.registered(after, limit + 1)
         events = batch[:limit]

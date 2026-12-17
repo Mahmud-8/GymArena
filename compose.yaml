@@ -215,6 +215,7 @@ services:
       DB_PASSWORD_FILE: /credentials/password
       MEMBER_SESSION_KEY_FILE: /credentials/session_key
       MEMBER_STAFF_KEY_FILE: /credentials/staff_key
+      MEMBER_FEED_KEY_FILE: /credentials/feed_key
       MEMBER_COOKIE_SECURE: ${MEMBER_COOKIE_SECURE:-false}
     volumes:
       - member-credentials:/credentials:ro
@@ -280,6 +281,8 @@ services:
       DB_NAME: gymarena_scoring
       DB_USER: gymarena_scoring
       DB_PASSWORD_FILE: /credentials/password
+      # Feed-only copy of member-service's key: reads new registrations for the shared board (AC-32.4).
+      MEMBER_FEED_KEY_FILE: /credentials/member_feed_key
     volumes:
       - scoring-credentials:/credentials:ro
     ports:

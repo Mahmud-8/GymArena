@@ -37,6 +37,10 @@ _SESSION_KEY_FILE.write_text("11" * 32 + "\n", encoding="ascii")
 _STAFF_KEY_FILE.write_text("22" * 32 + "\n", encoding="ascii")
 os.environ.setdefault("MEMBER_SESSION_KEY_FILE", str(_SESSION_KEY_FILE))
 os.environ.setdefault("MEMBER_STAFF_KEY_FILE", str(_STAFF_KEY_FILE))
+# The registration feed key member-service accepts and scoring-service presents (AC-32.4).
+_FEED_KEY_FILE = Path(tempfile.gettempdir()) / "gymarena-test-member-feed-key"
+_FEED_KEY_FILE.write_text("44" * 32 + "\n", encoding="ascii")
+os.environ.setdefault("MEMBER_FEED_KEY_FILE", str(_FEED_KEY_FILE))
 # recognition-service encrypts stored face references with a local key (32-byte hex).
 _REFERENCE_KEY_FILE = Path(tempfile.gettempdir()) / "gymarena-test-recognition-reference-key"
 _REFERENCE_KEY_FILE.write_text("33" * 32 + "\n", encoding="ascii")

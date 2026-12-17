@@ -211,3 +211,23 @@ def test_TC_REPO_11_schema_fingerprints_match_the_verified_evidence():
         initial_tables = re.findall(r'CREATE TABLE "(\w+)"', path.read_text(encoding="utf-8"))
         assert audit[service["folder"]]["tables"] == len(initial_tables)
         assert audit[service["folder"]]["views"] == len(service["views"])
+
+
+def test_TC_REPO_10_credential_bootstrap_gives_scoring_only_the_member_feed_key(tmp_path):
+    """TC-REPO-10: scoring receives a copy of the feed key, never the member staff or session key."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("bootstrap_credentials", ROOT / "infra/bootstrap_credentials.py")
+    bootstrap = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bootstrap)
+    bootstrap.initialize(tmp_path)
+    feed = (tmp_path / "member/feed_key").read_text(encoding="ascii")
+    assert (tmp_path / "scoring/member_feed_key").read_text(encoding="ascii") == feed
+    assert sorted(p.name for p in (tmp_path / "scoring").iterdir()) == ["member_feed_key", "password"]
+    (tmp_path / "scoring/member_feed_key").chmod(0o644)
+    (tmp_path / "scoring/member_feed_key").write_text("0" * 64 + "\n", encoding="ascii")
+    bootstrap.initialize(tmp_path)                       # a stale copy is replaced, the source is kept
+    assert (tmp_path / "scoring/member_feed_key").read_text(encoding="ascii") == feed
+    (tmp_path / "member/feed_key").chmod(0o644)
+    (tmp_path / "member/feed_key").write_text("not-a-key", encoding="ascii")
+    with pytest.raises(ValueError):
+        bootstrap.initialize(tmp_path)

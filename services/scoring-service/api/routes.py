@@ -1,12 +1,16 @@
-"""IScoring slice: score finalized outcomes once with valid winners (US-30) and report approved activity."""
+"""IScoring slice: score finalized outcomes once with valid winners (US-30), report approved activity,
+and rank comparable results on the shared board and in the manager overview (US-32)."""
+import asyncio
+import logging
 import os
+from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID
 
 import psycopg
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Header, Query, Response
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from prometheus_client import Counter
@@ -15,7 +19,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from gymarena_runtime import create_app
 from gymarena_runtime.app import DatabaseSettings
 from application.scoring import ScoringService
-from domain.models import OutcomeConflict, ParticipantResult, SessionOutcome, UnknownSession
+from domain.models import NotAuthorized, OutcomeConflict, ParticipantResult, SessionOutcome, UnknownSession
+from infrastructure.members import HttpRegistrationFeed, HttpStaffCheck, MembersUnavailable
 from infrastructure.repository import SqlScoringStore
 
 CONFIG = {
@@ -25,8 +30,10 @@ CONFIG = {
     "views": ["overall_leaderboard", "comparable_leaderboard"],
     "dependencies": {"IMemberProfile": "http://member-service:8000", "ISessionControl": "http://session-service:8000"},
     "external_interfaces": [],
-    "implemented_operations": ["record_outcome", "result", "approved_summary", "history", "leaderboard"],
+    "implemented_operations": ["record_outcome", "result", "approved_summary", "history", "leaderboard", "rankings",
+                               "board", "participation", "sync_registrations"],
 }
+log = logging.getLogger("gymarena.scoring")
 
 OUTCOMES = Counter("gymarena_scored_outcomes_total", "Finalized outcomes by first-time or duplicate delivery",
                    ["status", "delivery"])
@@ -93,6 +100,34 @@ class RankView(BaseModel):
     position: int
 
 
+class StandingView(BaseModel):
+    position: int
+    member_id: UUID
+    display_name: str
+    points: int
+
+
+class BoardView(BaseModel):
+    version: int
+    standings: list[StandingView]
+
+
+class ParticipationRow(BaseModel):
+    member_id: UUID
+    display_name: str
+    approved_attempts: int
+    points: int
+
+
+class ParticipationView(BaseModel):
+    members: list[ParticipationRow]
+    standings: list[StandingView]
+
+
+class SyncView(BaseModel):
+    added: int
+
+
 def receipt_view(receipt, applied=None) -> dict:
     return {"session_id": receipt.session_id, "status": receipt.status, "result": receipt.result,
             "winner_member_id": receipt.winner_member_id, "points": receipt.points, "ranked": receipt.ranked,
@@ -136,10 +171,65 @@ class ScoringApi:
         def leaderboard(limit: Annotated[int, Query(ge=1, le=100)] = 20):
             return scoring.leaderboard(limit)
 
+        @router.get("/rankings", response_model=list[StandingView])
+        def rankings(exercise: Exercise, level: Annotated[int, Query(ge=1, le=10)]):
+            """AC-32.1/32.2: comparable standings for one exercise and level."""
+            return scoring.rankings(exercise, level)
+
+        @router.get("/board", response_model=BoardView)
+        def board():
+            """AC-32.5/32.10: the shared monitor polls this and redraws only when the version changes."""
+            version, standings = scoring.board()
+            return {"version": version, "standings": standings}
+
+        @router.get("/participation", response_model=ParticipationView)
+        def participation(x_staff_key: Annotated[str, Header()] = ""):
+            """AC-32.3: approved participation and current standings for an authorized manager."""
+            members, standings = scoring.participation(x_staff_key)
+            return {"members": members, "standings": standings}
+
+        @router.post("/registrations/sync", response_model=SyncView)
+        def sync():
+            """AC-32.4: pull new registrations now (the service also does this every few seconds)."""
+            return {"added": scoring.sync_registrations()}
+
 
 store = SqlScoringStore(DatabaseSettings.from_environment())
-app = create_app(CONFIG)
-app.include_router(ScoringApi(ScoringService(store)).router)
+members_url = os.environ.get("MEMBER_URL", CONFIG["dependencies"]["IMemberProfile"])
+service = ScoringService(store, HttpRegistrationFeed.from_file(members_url, os.environ.get("MEMBER_FEED_KEY_FILE")),
+                         HttpStaffCheck(members_url))
+SYNC_SECONDS = float(os.environ.get("SCORING_REGISTRATION_SYNC_SECONDS", "3"))
+
+
+async def follow_registrations():
+    while True:
+        try:
+            await asyncio.to_thread(service.sync_registrations)
+        except Exception:                   # Member Management may be restarting; try again next round
+            log.warning("Registration sync failed; retrying", exc_info=True)
+        await asyncio.sleep(SYNC_SECONDS)
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    task = asyncio.create_task(follow_registrations()) if service.feed is not None else None
+    yield
+    if task is not None:
+        task.cancel()
+
+
+app = create_app(CONFIG, lifespan=lifespan)
+app.include_router(ScoringApi(service).router)
+
+
+@app.exception_handler(NotAuthorized)
+async def not_authorized(_request, _error):
+    return JSONResponse(status_code=403, content={"detail": "The participation overview needs authorized manager access."})
+
+
+@app.exception_handler(MembersUnavailable)
+async def members_unavailable(_request, _error):
+    return JSONResponse(status_code=503, content={"detail": "Member Management did not answer; please retry."})
 
 
 @app.exception_handler(OutcomeConflict)
