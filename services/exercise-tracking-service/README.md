@@ -2,6 +2,8 @@
 
 Owner: Mahmoud Emad ([@Mahmud-8](https://github.com/Mahmud-8))
 
+Interface: `IExerciseTracking`
+
 Requirements: FR-01, FR-02 (stories US-02/GYM-38 and US-04/GYM-37)
 
 Counts accepted squats and jumping jacks for each session position, shows movement cues when the pose evidence is clear, reports tracking reliability, and discards partial repetitions on pause.
