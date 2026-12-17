@@ -75,6 +75,7 @@ def up():
     kubectl("apply", "-f", "k8s/monitoring/prometheus.yaml")   # creates the monitoring namespace first
     keys = ["admin"] + [s["id"] for s in SERVICES]
     secret("gymarena-db-credentials", NS, {k: secrets.token_urlsafe(24) for k in keys})
+    secret("gymarena-member-keys", NS, {"session_key": secrets.token_hex(32), "staff_key": secrets.token_hex(32)})
     secret("grafana-admin", "monitoring", {"password": secrets.token_urlsafe(16)})
     configmap_from_files("postgres-init", NS, {"10-gymarena.sh": "infra/postgres-init.sh"})
     configmap_from_files("gymarena-schemas", NS, {

@@ -1,4 +1,4 @@
-"""Per-service HTTP contract tests for the eight GymArena foundation services.
+"""Per-service HTTP contract tests for the eight GymArena services.
 
 Every generated test function carries its test-case ID (TC-<code>-<n>) in its
 name, as required by the CSE454 test report. The tests exercise the shipped
@@ -34,6 +34,9 @@ def _tests_for(service):
         app, config = service_apps[folder]
         return app, config
 
+    implemented = service.get("implemented_operations", [])
+    http_paths = service.get("implemented_http_paths", [])
+
     def test_TC_01_metadata_reports_the_planned_contract(client, service_apps):
         """TC-01: metadata endpoint returns the planned interface, FR IDs and running version."""
         app, config = app_of(service_apps)
@@ -41,10 +44,11 @@ def _tests_for(service):
         assert response.status_code == 200
         assert response.json() == {
             "service": folder,
-            "stage": "foundation",
+            "stage": "functional_slice" if implemented else "foundation",
             "version": app.version,
-            "implemented": EXPECTED_IMPLEMENTED,
-            "functional_operations_implemented": False,
+            "implemented": EXPECTED_IMPLEMENTED + implemented,
+            "functional_operations_implemented": bool(implemented),
+            "functional_interface_complete": False,
             "planned_interface": config["interface"],
             "planned_requirements": config["requirements"],
             "planned_service_dependencies": config["dependencies"],
@@ -127,13 +131,13 @@ def _tests_for(service):
             assert leaked not in body
 
     def test_TC_09_openapi_exposes_only_the_foundation_boundary(client, service_apps):
-        """TC-09: the published API surface is exactly the three foundation paths."""
+        """TC-09: the published API surface is the three foundation paths plus the implemented slice."""
         app, _ = app_of(service_apps)
         response = client(app).get("/openapi.json")
         assert response.status_code == 200
         schema = response.json()
-        assert set(schema["paths"]) == {"/", "/health/live", "/health/ready"}
-        assert schema["info"]["title"].endswith("foundation")
+        assert set(schema["paths"]) == {"/", "/health/live", "/health/ready", *http_paths}
+        assert schema["info"]["title"].endswith("service" if implemented else "foundation")
 
     return {
         f"test_TC_{code}_01_metadata_reports_the_planned_contract": test_TC_01_metadata_reports_the_planned_contract,

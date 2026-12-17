@@ -60,6 +60,8 @@ def secret_template():
 # Shape of the database Secret. The real one is created with random values by
 #   python scripts/k8s_local.py secrets
 # and is never committed. Keys: one password per database role, plus the admin role.
+# The same command creates gymarena-member-keys (session_key, staff_key: 64 hex chars each)
+# for the member-service kiosk confirmation.
 apiVersion: v1
 kind: Secret
 metadata:
@@ -160,9 +162,40 @@ spec:
 """
 
 
+# member-service signs kiosk confirmations; its two keys live in their own Secret
+# (created by scripts/k8s_local.py) and are projected next to the DB password.
+MEMBER_KEYS = "gymarena-member-keys"
+
+
 def service(s):
     name = s["folder"]
     replicas = REPLICAS.get(name, 1)
+    keyed = name == "member-service"
+    extra_env = ("""
+            - {name: MEMBER_SESSION_KEY_FILE, value: /credentials/session_key}
+            - {name: MEMBER_STAFF_KEY_FILE, value: /credentials/staff_key}
+            - {name: MEMBER_COOKIE_SECURE, value: "false"}""" if keyed else "")
+    if keyed:
+        credentials = f"""        - name: credentials
+          projected:
+            defaultMode: 0440
+            sources:
+              - secret:
+                  name: gymarena-db-credentials
+                  items:
+                    - {{key: {s['id']}, path: password}}
+              - secret:
+                  name: {MEMBER_KEYS}
+                  items:
+                    - {{key: session_key, path: session_key}}
+                    - {{key: staff_key, path: staff_key}}"""
+    else:
+        credentials = f"""        - name: credentials
+          secret:
+            secretName: gymarena-db-credentials
+            defaultMode: 0440
+            items:
+              - {{key: {s['id']}, path: password}}"""
     return f"""
 apiVersion: apps/v1
 kind: Deployment
@@ -209,7 +242,7 @@ spec:
                 name: gymarena-config
           env:
             - {{name: DB_NAME, value: {s['database']}}}
-            - {{name: DB_USER, value: {s['db_user']}}}
+            - {{name: DB_USER, value: {s['db_user']}}}{extra_env}
           readinessProbe:
             httpGet: {{path: /health/ready, port: http}}
             initialDelaySeconds: 5
@@ -234,12 +267,7 @@ spec:
             - {{name: credentials, mountPath: /credentials, readOnly: true}}
             - {{name: tmp, mountPath: /tmp}}
       volumes:
-        - name: credentials
-          secret:
-            secretName: gymarena-db-credentials
-            defaultMode: 0440
-            items:
-              - {{key: {s['id']}, path: password}}
+{credentials}
         - name: tmp
           emptyDir:
             sizeLimit: 16Mi
