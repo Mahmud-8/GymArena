@@ -1,6 +1,6 @@
 {
- "snapshot": "17 December 2026",
- "now": 1797540719573,
+ "snapshot": "18 December 2026",
+ "now": 1797619783333,
  "source": "Jira board 3 (GYM): greenhopper scopechangeburndownchart and velocity reports, Story Points field",
  "sprints": [
   {
@@ -183,9 +183,10 @@
   {
    "id": 4,
    "name": "Sprint 4",
-   "state": "active",
+   "state": "closed",
    "start": 1796601600000,
    "end": 1797811140000,
+   "complete": 1797619570827,
    "initial": 75,
    "events": [
     [
@@ -263,11 +264,48 @@
   {
    "id": 5,
    "name": "Sprint 5",
-   "state": "future",
-   "start": 1797811200000,
+   "state": "closed",
+   "start": 1797619579809,
    "end": 1798243140000,
+   "complete": 1797619772839,
    "initial": 33,
-   "events": []
+   "events": [
+    [
+     1797619584000,
+     0,
+     5
+    ],
+    [
+     1797619585000,
+     0,
+     5
+    ],
+    [
+     1797619587000,
+     0,
+     5
+    ],
+    [
+     1797619588000,
+     0,
+     5
+    ],
+    [
+     1797619589000,
+     0,
+     3
+    ],
+    [
+     1797619591000,
+     0,
+     5
+    ],
+    [
+     1797619592000,
+     0,
+     5
+    ]
+   ]
   }
  ],
  "velocity": [
@@ -289,8 +327,12 @@
   {
    "sprint": "Sprint 4",
    "committed": 75,
-   "completed": 98,
-   "open": true
+   "completed": 98
+  },
+  {
+   "sprint": "Sprint 5",
+   "committed": 33,
+   "completed": 33
   }
  ],
  "time_note": "Times are Jira greenhopper values: Cairo wall-clock time stored as UTC milliseconds."
