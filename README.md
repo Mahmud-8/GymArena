@@ -9,9 +9,9 @@ Alamein International University · CSE454 Advanced Software Engineering
 | | |
 | --- | --- |
 | Repository | https://github.com/Mahmud-8/GymArena |
-| Release v1.0.0 (source zip) | [Releases](https://github.com/Mahmud-8/GymArena/releases) |
+| Release v1.0.0 (source zip) | [v1.0.0](https://github.com/Mahmud-8/GymArena/releases/tag/v1.0.0) · [release notes](docs/release-notes.md) |
 | Jira board (project GYM) | https://7udaemad.atlassian.net/jira/software/c/projects/GYM/boards/3/backlog |
-| Demo video | Added with the v1.0.0 release |
+| Demo video | Link added after recording |
 | CI runs | [Foundation CI and GHCR](https://github.com/Mahmud-8/GymArena/actions/workflows/foundation.yml) · [Deploy to AWS EC2](https://github.com/Mahmud-8/GymArena/actions/workflows/deploy-ec2.yml) |
 | Container images | `ghcr.io/mahmud-8/gymarena-<service>` ([GHCR packages](docs/github-delivery.md)) |
 | Interface design | [Figma foundations](https://www.figma.com/design/BLI0uf9XDv3LMcz7EUFYSU) · [26-screen prototype](design/index.html) |
@@ -174,6 +174,8 @@ Details: [CI and GHCR](docs/ci-and-ghcr.md) and [testing](docs/testing.md).
 
 The Jira snapshot is in [docs/sprints/jira.json](docs/sprints/jira.json). Regenerate the charts with `python docs/sprints/charts.py` after refreshing it.
 
+All five sprints are closed and the backlog is empty: the 217 story points planned in Jira are done, an average of 43.4 SP per sprint. Sprint 1 completed none of its stories inside the sprint; they moved on and were done in later sprints.
+
 ![Sprint burndown charts](docs/sprints/burndown.png)
 
 ![Velocity chart](docs/sprints/velocity.png)
@@ -183,8 +185,8 @@ The Jira snapshot is in [docs/sprints/jira.json](docs/sprints/jira.json). Regene
 | Sprint 1 | 23 Oct to 5 Nov | 48 | 0 | Goal: registration, scale history, memberships, renewal events, reminder configuration and supervised assessment data. No story reached Done inside the sprint; all of them moved on. |
 | Sprint 2 | 6 to 22 Nov | 42 | 12 | Kiosk registration and profile correction (US-17, US-18) and unit tests with coverage in GitHub Actions (US-33). |
 | Sprint 3 | 23 Nov to 6 Dec | 51 | 74 | Repetition counting (US-01), face enrollment (US-21), solo and 1v1 attempts (US-09, US-10), scale readings (US-19, US-20), challenge rules (US-28), the Jenkinsfile (US-35) and carried-over stories. |
-| Sprint 4 | 7 to 20 Dec | 75 | 98 (open on 17 Dec) | WhatsApp reminders (US-15), tracking reliability and pause (US-03, US-11), face match (US-23), rewards and rankings (US-29, US-32), SonarQube (US-34), Kubernetes, monitoring and EC2 (US-36 to US-38), final diagrams (US-39). All stories done. |
-| Sprint 5 | 21 to 25 Dec | 33 (planned) | – | The seven feature stories in the team table above. |
+| Sprint 4 | 7 to 20 Dec (closed 18 Dec) | 75 | 98 | WhatsApp reminders (US-15), tracking reliability and pause (US-03, US-11), face match (US-23), rewards and rankings (US-29, US-32), SonarQube (US-34), Kubernetes, monitoring and EC2 (US-36 to US-38), final diagrams (US-39). All stories done; closed 18 Dec. |
+| Sprint 5 | 18 Dec | 33 | 33 | The seven feature stories in the team table above, built as service slices (PRs #11 to #15) before the sprint started; Jira recorded them when the sprint opened and closed on 18 Dec. |
 
 ## Branches and collaboration
 
