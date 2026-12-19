@@ -11,7 +11,7 @@ Alamein International University · CSE454 Advanced Software Engineering
 | Repository | https://github.com/Mahmud-8/GymArena |
 | Release v1.0.0 (source zip) | [v1.0.0](https://github.com/Mahmud-8/GymArena/releases/tag/v1.0.0) · [release notes](docs/release-notes.md) |
 | Jira board (project GYM) | https://7udaemad.atlassian.net/jira/software/c/projects/GYM/boards/3/backlog |
-| Demo video | Link added after recording |
+| Demo video | [GymArena final demo (Google Drive)](https://drive.google.com/drive/folders/11LqK4k0p81pDelHT_zDQR4rpta1tKM37) |
 | CI runs | [Foundation CI and GHCR](https://github.com/Mahmud-8/GymArena/actions/workflows/foundation.yml) · [Deploy to AWS EC2](https://github.com/Mahmud-8/GymArena/actions/workflows/deploy-ec2.yml) |
 | Container images | `ghcr.io/mahmud-8/gymarena-<service>` ([GHCR packages](docs/github-delivery.md)) |
 | Interface design | [Figma foundations](https://www.figma.com/design/BLI0uf9XDv3LMcz7EUFYSU) · [26-screen prototype](design/index.html) |
